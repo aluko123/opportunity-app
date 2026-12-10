@@ -1,0 +1,28 @@
+{
+  "name": "process-lead-function",
+  "version": "0.1.0",
+  "description": "Azure Function App func-oie-process-lead-<env>: function processLead, triggered by Service Bus queue sbq-project-leads, stores each project in the lead table",
+  "type": "module",
+  "main": "dist/functions/*.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "start": "func start"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.7.0",
+    "@opportunity-app/shared": "0.1.0"
+  }
+}

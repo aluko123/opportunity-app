@@ -1,16 +1,5 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": ".",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "declaration": true,
-    "sourceMap": true
-  },
-  "include": ["src", "test", "dev"]
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": { "outDir": "dist", "noEmit": true },
+  "include": ["src", "test", "mock", "vitest.config.ts"]
 }

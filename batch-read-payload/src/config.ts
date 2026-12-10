@@ -1,15 +1,9 @@
-export const PROFILES = ['local', 'dev', 'prod'] as const;
-export type Profile = (typeof PROFILES)[number];
+import { LEAD_QUEUE_NAME, isLocalHost, loadDbConfig, positiveInt, redactUrl, type DbConfig } from '@opportunity-app/shared';
 
 export const REAL_CC_BASE_URL = 'https://api.io.constructconnect.com/ccpi/v2';
 export const MOCK_CC_BASE_URL = 'http://localhost:4010/ccpi/v2';
 
-export interface Config {
-  /** local = mock API + in-memory DB. dev / prod = real ConstructConnect API + real PostgreSQL. */
-  profile: Profile;
-  dbMode: 'memory' | 'postgres';
-  databaseUrl?: string;
-  dbSsl: boolean;
+export interface Config extends DbConfig {
   baseUrl: string;
   apiKey: string;
   pageSize: number;
@@ -20,53 +14,42 @@ export interface Config {
   maxRetries: number;
   requestTimeoutMs: number;
   source: string;
+  /** local = in-memory queue supplied by local-runner. dev / prod = Azure Service Bus. */
+  queueMode: 'memory' | 'servicebus';
+  /** e.g. sbns-oie-dev (".servicebus.windows.net" is added if missing). Required for dev / prod. */
+  serviceBusNamespace?: string;
+  serviceBusQueue: string;
+  /** A payload stuck in Publishing longer than this may be claimed again. */
+  publishStaleMinutes: number;
 }
 
-function int(env: NodeJS.ProcessEnv, name: string, def: number): number {
-  const raw = env[name];
-  if (raw === undefined || raw === '') return def;
-  const n = Number(raw);
-  if (!Number.isInteger(n) || n <= 0) throw new Error(`${name} must be a positive integer, got "${raw}"`);
-  return n;
-}
-
-export function parseProfile(raw: string | undefined): Profile {
-  if (!raw) throw new Error(`APP_PROFILE is required: one of ${PROFILES.join(', ')}`);
-  if (!(PROFILES as readonly string[]).includes(raw)) {
-    throw new Error(`APP_PROFILE must be one of ${PROFILES.join(', ')}, got "${raw}"`);
-  }
-  return raw as Profile;
-}
-
-function isLocalHost(url: string): boolean {
-  try {
-    const host = new URL(url).hostname;
-    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
-  } catch {
-    throw new Error(`CC_BASE_URL is not a valid URL: "${url}"`);
-  }
-}
-
+/**
+ * local: mock API (localhost only), in-memory DB, in-memory queue; never connects to Azure.
+ * dev / prod: real API, real PostgreSQL, Azure Service Bus.
+ */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const profile = parseProfile(env.APP_PROFILE);
+  const db = loadDbConfig(env);
+  const { profile } = db;
   const local = profile === 'local';
 
   let baseUrl: string;
   let apiKey: string;
   if (local) {
-    // local always uses the mock API and the in-memory database.
     baseUrl = env.CC_BASE_URL || MOCK_CC_BASE_URL;
-    if (!isLocalHost(baseUrl)) {
+    if (!isLocalHost(baseUrl, 'CC_BASE_URL')) {
       throw new Error(`APP_PROFILE=local only talks to the local mock API; CC_BASE_URL "${baseUrl}" is not localhost. Use APP_PROFILE=dev for the real API.`);
     }
     apiKey = env.CC_API_KEY || 'local-mock-key';
+    if (env.SERVICE_BUS_NAMESPACE) {
+      throw new Error('APP_PROFILE=local uses the in-memory queue and never connects to Azure; unset SERVICE_BUS_NAMESPACE or use APP_PROFILE=dev.');
+    }
   } else {
     baseUrl = env.CC_BASE_URL || REAL_CC_BASE_URL;
-    if (isLocalHost(baseUrl)) {
+    if (isLocalHost(baseUrl, 'CC_BASE_URL')) {
       throw new Error(`APP_PROFILE=${profile} must call the real ConstructConnect API; CC_BASE_URL "${baseUrl}" points at localhost (the mock).`);
     }
     if (!env.CC_API_KEY) throw new Error(`CC_API_KEY is required when APP_PROFILE=${profile}`);
-    if (!env.DATABASE_URL) throw new Error(`DATABASE_URL is required when APP_PROFILE=${profile}`);
+    if (!env.SERVICE_BUS_NAMESPACE) throw new Error(`SERVICE_BUS_NAMESPACE is required when APP_PROFILE=${profile} (e.g. sbns-oie-${profile})`);
     apiKey = env.CC_API_KEY;
   }
 
@@ -80,29 +63,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
 
   return {
-    profile,
-    dbMode: local ? 'memory' : 'postgres',
-    databaseUrl: local ? undefined : env.DATABASE_URL,
-    // Azure Database for PostgreSQL requires TLS, so it is on by default outside local.
-    dbSsl: local ? false : env.DB_SSL !== 'false',
+    ...db,
     baseUrl: baseUrl.replace(/\/+$/, ''),
     apiKey,
-    pageSize: int(env, 'CC_PAGE_SIZE', 25),
-    maxPages: int(env, 'CC_MAX_PAGES', 100),
+    pageSize: positiveInt(env, 'CC_PAGE_SIZE', 25),
+    maxPages: positiveInt(env, 'CC_MAX_PAGES', 100),
     updatedAfter: env.CC_UPDATED_AFTER || undefined,
     expand: env.CC_EXPAND ? env.CC_EXPAND.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
     filters,
-    maxRetries: int(env, 'CC_MAX_RETRIES', 3),
-    requestTimeoutMs: int(env, 'CC_TIMEOUT_MS', 30000),
+    maxRetries: positiveInt(env, 'CC_MAX_RETRIES', 3),
+    requestTimeoutMs: positiveInt(env, 'CC_TIMEOUT_MS', 30000),
     source: 'cc',
+    queueMode: local ? 'memory' : 'servicebus',
+    serviceBusNamespace: local ? undefined : env.SERVICE_BUS_NAMESPACE,
+    serviceBusQueue: env.SERVICE_BUS_QUEUE || LEAD_QUEUE_NAME,
+    publishStaleMinutes: positiveInt(env, 'PUBLISH_STALE_MINUTES', 30),
   };
 }
 
 /** Config safe to log (secrets masked). */
 export function redactConfig(c: Config): Record<string, unknown> {
-  return {
-    ...c,
-    apiKey: c.apiKey ? `***${c.apiKey.slice(-2)}` : '',
-    databaseUrl: c.databaseUrl ? c.databaseUrl.replace(/\/\/[^@]*@/, '//***@') : undefined,
-  };
+  return { ...c, apiKey: c.apiKey ? `***${c.apiKey.slice(-2)}` : '', databaseUrl: redactUrl(c.databaseUrl) };
 }

@@ -1,0 +1,10 @@
+.git*
+.vscode
+local.settings.json
+local.settings.json.example
+test
+src
+tsconfig*.json
+vitest.config.ts
+eslint.config.js
+*.log

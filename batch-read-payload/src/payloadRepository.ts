@@ -1,18 +1,17 @@
-import { randomInt } from 'node:crypto';
-import { IsNull, QueryFailedError, type DataSource, type Repository } from 'typeorm';
+import { Brackets, IsNull, type DataSource, type Repository } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
-import { PayloadEntity, type Payload } from './entities/payload.js';
-import { methodLogger, type Logger } from './logger.js';
-import type { ProjectLeadsResponse } from './types.js';
+import {
+  PayloadEntity,
+  isUniqueViolation,
+  methodLogger,
+  randomId,
+  type Logger,
+  type Payload,
+  type PayloadStatus,
+  type ProjectLeadsResponse,
+} from '@opportunity-app/shared';
 
-const MAX_INT4 = 2_147_483_647;
 const MAX_ID_ATTEMPTS = 10;
-
-function isUniqueViolation(err: unknown): boolean {
-  if (!(err instanceof QueryFailedError)) return false;
-  const code = (err.driverError as { code?: string } | undefined)?.code;
-  return code === '23505' || /duplicate key|unique/i.test(err.message);
-}
 
 export class PayloadRepository {
   private readonly repo: Repository<Payload>;
@@ -25,7 +24,7 @@ export class PayloadRepository {
   async insert(payload: ProjectLeadsResponse, source: string, batchStart: Date): Promise<number> {
     const log = methodLogger(this.baseLog, 'PayloadRepository', 'insert');
     for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
-      const id = randomInt(1, MAX_INT4);
+      const id = randomId();
       const now = new Date();
       try {
         const row: Payload = {
@@ -64,7 +63,59 @@ export class PayloadRepository {
     return affected;
   }
 
+  /** Ids of rows waiting to be published: Created, or Publishing with lastupdate_date before staleBefore. */
+  async findPublishableIds(staleBefore: Date): Promise<number[]> {
+    const rows = await this.repo
+      .createQueryBuilder('p')
+      .select('p.id', 'id')
+      .where(this.publishable(staleBefore))
+      .orderBy('p.creation_date', 'ASC')
+      .getRawMany<{ id: number }>();
+    const ids = rows.map((r) => Number(r.id));
+    methodLogger(this.baseLog, 'PayloadRepository', 'findPublishableIds').debug(
+      { waiting: ids.length, staleBefore: staleBefore.toISOString() },
+      'payload rows waiting to be published (Created, or Publishing past the stale time)',
+    );
+    return ids;
+  }
+
+  /**
+   * Claims one row for publishing with a single conditional UPDATE, so two runs cannot claim the same row.
+   * Returns the row if this caller won the claim, otherwise null.
+   */
+  async claim(id: number, staleBefore: Date): Promise<Payload | null> {
+    const log = methodLogger(this.baseLog, 'PayloadRepository', 'claim');
+    const res = await this.repo
+      .createQueryBuilder()
+      .update()
+      .set({ status: 'Publishing', lastUpdateDate: new Date() })
+      .where('id = :id', { id })
+      .andWhere(this.publishable(staleBefore, ''))
+      .execute();
+    if ((res.affected ?? 0) !== 1) {
+      log.debug({ id }, 'payload row not claimed: another run already holds it or it is no longer waiting');
+      return null;
+    }
+    log.debug({ id }, 'payload row claimed, status set to Publishing');
+    return this.repo.findOneBy({ id });
+  }
+
+  /** Sets the final publish status and lastupdate_date. */
+  async setStatus(id: number, status: PayloadStatus): Promise<void> {
+    await this.repo.update({ id }, { status, lastUpdateDate: new Date() });
+    methodLogger(this.baseLog, 'PayloadRepository', 'setStatus').debug({ id, status }, 'payload status updated');
+  }
+
   async findAll(): Promise<Payload[]> {
     return this.repo.find({ order: { creationDate: 'ASC', id: 'ASC' } });
+  }
+
+  private publishable(staleBefore: Date, alias = 'p.') {
+    return new Brackets((qb) => {
+      qb.where(`${alias}status = :created`, { created: 'Created' }).orWhere(
+        `(${alias}status = :publishing AND ${alias}lastupdate_date < :staleBefore)`,
+        { publishing: 'Publishing', staleBefore },
+      );
+    });
   }
 }

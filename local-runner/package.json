@@ -1,0 +1,21 @@
+{
+  "name": "local-runner",
+  "version": "0.1.0",
+  "description": "Local only: runs batch-read-payload and processLead in one process against the mock API and the in-memory database",
+  "type": "module",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "echo 'local-runner is not built; it runs from source'",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "local": "APP_PROFILE=local tsx --conditions=source --env-file-if-exists=.env.local src/main.ts",
+    "mock-api": "APP_PROFILE=local tsx --conditions=source mock/mock-api.ts"
+  },
+  "dependencies": {
+    "@opportunity-app/shared": "0.1.0",
+    "batch-read-payload": "0.1.0",
+    "process-lead-function": "0.1.0"
+  }
+}

@@ -1,16 +1,6 @@
-/** Subset of the CcpiProject schema; other fields pass through untouched. */
-export interface CcpiProject {
-  projectId?: number | null;
-  ccpiProjectId?: number | null;
-  title?: string | null;
-  [key: string]: unknown;
-}
-
-export interface ProjectLeadsResponse {
-  totalRowCount: number;
-  rowsReturned: number;
-  results: CcpiProject[];
-}
+// Request body for POST /ProjectLeads (ProjectLeadsQueryCriteria in project-intelligence-v2-api.yaml).
+// Response types live in @opportunity-app/shared because the lead mapping uses them too.
+export type { CcpiProject, ProjectLeadsResponse } from '@opportunity-app/shared';
 
 export interface ProjectLeadsRequest {
   page_number: number;

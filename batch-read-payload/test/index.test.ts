@@ -1,9 +1,10 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConstructConnectClient, PayloadRepository, createDataSource, createLogger, loadConfig, runBatch } from '../src/index.js';
+import { createDataSource, createLogger } from '@opportunity-app/shared';
+import { ConstructConnectClient, PayloadRepository, loadConfig, runBatch } from '../src/index.js';
 
-const log = createLogger('silent');
+const log = createLogger('test', 'silent');
 const TOTAL = 7;
 let server: Server;
 let baseUrl: string;
@@ -76,7 +77,7 @@ describe('batch', () => {
 });
 
 describe('config profiles', () => {
-  const real = { CC_API_KEY: 'k', DATABASE_URL: 'postgres://u:p@db.example.com:5432/app' };
+  const real = { CC_API_KEY: 'k', DATABASE_URL: 'postgres://u:p@db.example.com:5432/app', SERVICE_BUS_NAMESPACE: 'sbns-oie-dev' };
 
   it('requires a valid APP_PROFILE', () => {
     expect(() => loadConfig({})).toThrow(/APP_PROFILE is required/);
@@ -88,6 +89,15 @@ describe('config profiles', () => {
     expect(c.dbMode).toBe('memory');
     expect(c.databaseUrl).toBeUndefined();
     expect(c.baseUrl).toBe('http://localhost:4010/ccpi/v2');
+  });
+
+  it('local uses the in-memory queue and refuses Service Bus', () => {
+    expect(loadConfig({ APP_PROFILE: 'local' })).toMatchObject({ queueMode: 'memory', serviceBusQueue: 'sbq-project-leads', publishStaleMinutes: 30 });
+    expect(() => loadConfig({ APP_PROFILE: 'local', SERVICE_BUS_NAMESPACE: 'sbns-oie-dev' })).toThrow(/never connects to Azure/);
+  });
+
+  it.each(['dev', 'prod'])('%s uses Service Bus', (APP_PROFILE) => {
+    expect(loadConfig({ APP_PROFILE, ...real })).toMatchObject({ queueMode: 'servicebus', serviceBusNamespace: 'sbns-oie-dev', serviceBusQueue: 'sbq-project-leads' });
   });
 
   it('local refuses the real API', () => {
@@ -106,9 +116,6 @@ describe('config profiles', () => {
     expect(() => loadConfig({ APP_PROFILE, ...real, CC_BASE_URL: 'http://localhost:4010/ccpi/v2' })).toThrow(/localhost/);
     expect(() => loadConfig({ APP_PROFILE, DATABASE_URL: real.DATABASE_URL })).toThrow(/CC_API_KEY/);
     expect(() => loadConfig({ APP_PROFILE, CC_API_KEY: 'k' })).toThrow(/DATABASE_URL/);
-  });
-
-  it('createDataSource refuses in-memory outside local', async () => {
-    await expect(createDataSource({ profile: 'prod', dbMode: 'memory', dbSsl: false }, log)).rejects.toThrow(/only allowed/);
+    expect(() => loadConfig({ APP_PROFILE, CC_API_KEY: 'k', DATABASE_URL: real.DATABASE_URL })).toThrow(/SERVICE_BUS_NAMESPACE/);
   });
 });

@@ -1,6 +1,6 @@
 import type { ConstructConnectClient } from './ccClient.js';
 import type { Config } from './config.js';
-import { methodLogger, type Logger } from './logger.js';
+import { methodLogger, type Logger } from '@opportunity-app/shared';
 import type { PayloadRepository } from './payloadRepository.js';
 import type { ProjectLeadsRequest } from './types.js';
 

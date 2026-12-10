@@ -1,5 +1,6 @@
 {
-  "extends": "./tsconfig.json",
-  "compilerOptions": { "rootDir": "src" },
+  "extends": "../tsconfig.base.json",
+  // Compile against the other packages' built dist, not their source.
+  "compilerOptions": { "outDir": "dist", "rootDir": "src", "noEmit": false, "customConditions": [] },
   "include": ["src"]
 }

@@ -1,0 +1,104 @@
+import { EntitySchema } from 'typeorm';
+
+export const LEAD_STATUSES = ['New'] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export interface Lead {
+  id: number;
+  projectId: number | null;
+  ccpiProjectId: number;
+  title: string | null;
+  /** numeric(15,2); the pg driver returns numeric as a string to avoid precision loss. */
+  projectValue: string | null;
+  projectStatus: string | null;
+  squareFootage: number | null;
+  documentCount: number | null;
+  addendaCount: number | null;
+  projectUrl: string | null;
+  materialDemand: string | null;
+  projectUpdates: string | null;
+  ownership: string | null;
+  contractType: string | null;
+  listDate: Date | null;
+  stage: string | null;
+  singleTradeClassification: string | null;
+  details: unknown[] | null;
+  categories: unknown[] | null;
+  leedCertificationIntent: string | null;
+  documentAcqAvailabilityName: string | null;
+  documentAcqAvailabilityId: number | null;
+  csiCodes: string | null;
+  /** date columns are YYYY-MM-DD strings. */
+  commenceDate: string | null;
+  completionDate: string | null;
+  floorsAboveGround: number | null;
+  floorsBelowGround: number | null;
+  parkingSpaces: number | null;
+  units: number | null;
+  addressLine1: string | null;
+  city: string | null;
+  stateProvince: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  status: LeadStatus;
+  ruleDecisionId: number | null;
+  payloadId: number | null;
+  priority: string | null;
+  projectDesc: string | null;
+  creationDate: Date;
+  lastUpdateDate: Date;
+}
+
+const text = (name: string) => ({ name, type: 'text' as const, nullable: true });
+const int = (name: string) => ({ name, type: 'integer' as const, nullable: true });
+
+/** Maps the `lead` table (db/schema.sql). Keep in sync with db/schema.sql. */
+export const LeadEntity = new EntitySchema<Lead>({
+  name: 'Lead',
+  tableName: 'lead',
+  columns: {
+    id: { type: 'integer', primary: true },
+    projectId: int('project_id'),
+    ccpiProjectId: { name: 'ccpi_project_id', type: 'integer', unique: true },
+    title: text('title'),
+    projectValue: { name: 'project_value', type: 'numeric', precision: 15, scale: 2, nullable: true },
+    projectStatus: text('project_status'),
+    squareFootage: int('square_footage'),
+    documentCount: int('document_count'),
+    addendaCount: int('addenda_count'),
+    projectUrl: text('project_url'),
+    materialDemand: text('material_demand'),
+    projectUpdates: text('project_updates'),
+    ownership: text('ownership'),
+    contractType: text('contract_type'),
+    listDate: { name: 'list_date', type: 'timestamptz', nullable: true },
+    stage: text('stage'),
+    singleTradeClassification: text('single_trade_classification'),
+    details: { name: 'details', type: 'jsonb', nullable: true },
+    categories: { name: 'categories', type: 'jsonb', nullable: true },
+    leedCertificationIntent: text('leed_certification_intent'),
+    documentAcqAvailabilityName: text('document_acq_availability_name'),
+    documentAcqAvailabilityId: int('document_acq_availability_id'),
+    csiCodes: text('csi_codes'),
+    commenceDate: { name: 'commence_date', type: 'date', nullable: true },
+    completionDate: { name: 'completion_date', type: 'date', nullable: true },
+    floorsAboveGround: int('floors_above_ground'),
+    floorsBelowGround: int('floors_below_ground'),
+    parkingSpaces: int('parking_spaces'),
+    units: int('units'),
+    addressLine1: text('address_line1'),
+    city: text('city'),
+    stateProvince: text('state_province'),
+    postalCode: text('postal_code'),
+    latitude: { name: 'latitude', type: 'double precision', nullable: true },
+    longitude: { name: 'longitude', type: 'double precision', nullable: true },
+    status: { type: 'text' },
+    ruleDecisionId: int('rule_decision_id'),
+    payloadId: int('payload_id'),
+    priority: text('priority'),
+    projectDesc: text('project_desc'),
+    creationDate: { name: 'creation_date', type: 'timestamptz' },
+    lastUpdateDate: { name: 'lastupdate_date', type: 'timestamptz' },
+  },
+});

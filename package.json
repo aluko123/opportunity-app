@@ -1,0 +1,33 @@
+{
+  "name": "opportunity-app",
+  "private": true,
+  "type": "module",
+  "description": "VCC Opportunity Application (npm workspaces)",
+  "workspaces": [
+    "shared",
+    "batch-read-payload",
+    "process-lead-function",
+    "local-runner"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "mock-api": "npm run mock-api -w local-runner",
+    "local": "npm run local -w local-runner"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
+    "pg-mem": "^3.0.14",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

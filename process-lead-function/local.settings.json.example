@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "APP_PROFILE": "dev",
+    "LOG_LEVEL": "debug",
+    "DATABASE_URL": "postgres://USER:PASSWORD@HOST:5432/DBNAME",
+    "SERVICE_BUS_QUEUE": "sbq-project-leads",
+    "ServiceBusConnection__fullyQualifiedNamespace": "sbns-oie-dev.servicebus.windows.net"
+  }
+}

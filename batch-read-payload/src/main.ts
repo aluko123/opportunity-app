@@ -1,41 +1,41 @@
-// Run-once entry point. Each start = one batch, then exit.
+// Container entry point (dev / prod). Each start = one run, then exit.
 // Scheduling (daily/weekly cron) and manual runs are handled outside the app,
 // e.g. by an Azure Container Apps Job. Exit code 0 = success, 1 = failure.
-import { runBatch } from './batch.js';
-import { ConstructConnectClient } from './ccClient.js';
-import { loadConfig, redactConfig } from './config.js';
+// The local profile runs from local-runner instead: `npm run local` in opportunity-app.
+import { createDataSource, createLogger, createTransmissionId, methodLogger, type Publisher } from '@opportunity-app/shared';
 import type { DataSource } from 'typeorm';
-import { createDataSource } from './db.js';
-import { createLogger, createTransmissionId, methodLogger } from './logger.js';
-import { PayloadRepository } from './payloadRepository.js';
+import { loadConfig, redactConfig } from './config.js';
+import { runJob } from './job.js';
+import { ServiceBusPublisher } from './messaging/serviceBusPublisher.js';
 
 const transmissionId = createTransmissionId();
-const rootLog = createLogger().child({ transmissionId });
+const rootLog = createLogger('batch-read-payload').child({ transmissionId });
 
 async function main(): Promise<number> {
   const log = methodLogger(rootLog, 'Main', 'main');
   let ds: DataSource | undefined;
+  let publisher: Publisher | undefined;
   try {
     const cfg = loadConfig();
-    log.info({ ccBaseUrl: cfg.baseUrl, db: cfg.dbMode }, 'Starting batch: one run reads ConstructConnect ProjectLeads and stores the pages');
+    if (cfg.profile === 'local') {
+      throw new Error('APP_PROFILE=local runs through local-runner (mock API, in-memory DB and queue): run `npm run local` in opportunity-app');
+    }
+    log.info(
+      { ccBaseUrl: cfg.baseUrl, db: cfg.dbMode, queue: cfg.queueMode },
+      'Starting batch: one run reads ConstructConnect ProjectLeads, stores the pages and publishes one message per project',
+    );
     log.debug({ config: redactConfig(cfg) }, 'Configuration loaded');
     ds = await createDataSource(cfg, rootLog);
-    const repo = new PayloadRepository(ds, rootLog);
-    const result = await runBatch(cfg, new ConstructConnectClient(cfg, rootLog), repo, rootLog);
-
-    if (cfg.dbMode === 'memory') {
-      const rows = await repo.findAll();
-      log.info(
-        { rows: rows.map((r) => ({ id: r.id, status: r.status, source: r.source, projects: r.payload.results.length, end: r.batchEndTime })) },
-        'In-memory table contents',
-      );
-    }
-    log.info({ pages: result.pages, projects: result.projects }, 'Done: batch completed successfully');
-    return 0;
+    publisher = await ServiceBusPublisher.create(cfg.serviceBusNamespace!, cfg.serviceBusQueue, rootLog);
+    const result = await runJob(cfg, ds, publisher, rootLog, transmissionId);
+    if (result.exitCode === 0) log.info('Done: batch completed successfully');
+    else log.error('Done with errors: some payloads were not fully published, exiting with code 1');
+    return result.exitCode;
   } catch (err) {
     log.error({ err: err instanceof Error ? { message: err.message, stack: err.stack } : err }, 'Batch failed: run aborted, exiting with code 1');
     return 1;
   } finally {
+    await publisher?.close().catch((e: unknown) => log.warn({ err: String(e) }, 'Publisher close failed: continuing shutdown'));
     if (ds?.isInitialized) await ds.destroy().catch(() => undefined);
   }
 }

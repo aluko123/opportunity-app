@@ -1,57 +1,41 @@
 # batch-read-payload
 
-Batch job that calls ConstructConnect `POST /ProjectLeads`, pages through the results and stores each page's response in the PostgreSQL `payload` table.
+Container Apps Job. One run:
 
-## Profiles
+1. **Read:** pages through ConstructConnect `POST /ProjectLeads` and stores each page in `payload` with status `Created`.
+2. **Validate and publish:** for every payload row that is `Created` (or stuck in `Publishing` longer than `PUBLISH_STALE_MINUTES`):
+   - claims it with one conditional update to `Publishing`, so two runs cannot publish the same row;
+   - for each project in `results`: skips it if it has no `ccpiProjectId` or a lead with that `ccpi_project_id` already exists; otherwise sends a message to `sbq-project-leads` (`MessageId = <payloadId>-<ccpiProjectId>`);
+   - sets the status: `Published` if nothing failed (skips and empty `results` count as success), `Failed` if nothing was sent, `PartiallyFailed` otherwise. `lastupdate_date` is updated on every change.
 
-`APP_PROFILE` is required and decides what the app talks to:
+The leads are written by `process-lead-function`. `Failed` and `PartiallyFailed` rows are not retried automatically: set their status back to `Created` to retry; projects that already have a lead are skipped.
 
-| Profile | ConstructConnect API | Database | Secrets |
-|---|---|---|---|
-| `local` | mock (`npm run mock-api`), must be localhost | in-memory (pg-mem) | none |
-| `dev` | real, localhost is rejected | real PostgreSQL (`DATABASE_URL`) | `CC_API_KEY`, `DATABASE_URL` |
-| `prod` | real, localhost is rejected | real PostgreSQL (`DATABASE_URL`) | `CC_API_KEY`, `DATABASE_URL` |
+Exit code: 0 on success, 1 if the run fails or any payload ends `Failed` or `PartiallyFailed`.
 
-The same rules apply on your machine and in Azure. pg-mem is a dev dependency, so the production image cannot run `local`.
+See the root README for profiles, the database and logging.
 
-## Run on your machine
+## Running
+
+- **local:** not run directly. Use `npm run local` in opportunity-app (local-runner supplies the mock API, in-memory DB and in-memory queue). Starting `dist/main.js` with `APP_PROFILE=local` exits with that message.
+- **dev / prod from your machine:** real API, real PostgreSQL, real Service Bus.
+  ```sh
+  cp .env.dev.example .env.dev     # fill in CC_API_KEY, DATABASE_URL, SERVICE_BUS_NAMESPACE
+  az login                         # Service Bus auth (DefaultAzureCredential)
+  npm run dev                      # or: cp .env.prod.example .env.prod && npm run prod
+  ```
+- **Azure:** a Container Apps Job with a `Schedule` trigger, e.g. `0 2 * * *` (daily 02:00 UTC) or `0 2 * * 1` (Mondays). Manual run: `az containerapp job start -n <job> -g <resource-group>` or "Run now" in the portal. Set `APP_PROFILE`, `CC_API_KEY`, `DATABASE_URL` and `SERVICE_BUS_NAMESPACE` on the job, secrets in Key Vault. Service Bus auth uses the job's managed identity (needs the "Azure Service Bus Data Sender" role on the queue).
+
+Container image (build from opportunity-app):
 
 ```sh
-npm install
-
-# local: mock API + in-memory DB
-npm run mock-api          # terminal 1
-npm run local             # terminal 2 (reads .env.local if present)
-
-# dev / prod: real API + real DB
-cp .env.dev.example .env.dev     # fill in CC_API_KEY and DATABASE_URL
-npm run dev
-cp .env.prod.example .env.prod
-npm run prod
+docker build -f batch-read-payload/Dockerfile -t batch-read-payload .
 ```
-
-`.env.local`, `.env.dev` and `.env.prod` are gitignored. Only the `*.example` templates are committed. In Azure there are no env files: set `APP_PROFILE`, `CC_API_KEY` and `DATABASE_URL` on the Container Apps Job, with the secrets in Key Vault.
-
-The first log line of every run shows the profile, the API base URL and the database type. The API key and DB password are never logged.
-
-## Scheduling and manual runs
-
-The app runs one batch and exits (exit code 0 = success, 1 = failure). It has no scheduler or server of its own.
-
-In Azure it runs as a **Container Apps Job**:
-- Scheduled: trigger type `Schedule` with a cron expression, e.g. `0 2 * * *` (daily 02:00 UTC) or `0 2 * * 1` (Mondays).
-- Manual: `az containerapp job start -n <job> -g <resource-group>` or "Run now" in the portal.
-
-On your machine, `npm run local`, `npm run dev` or `npm run prod` is a manual run.
-
-## Mock API
-
-`npm run mock-api` serves `POST /ProjectLeads` and `POST /ProjectLeads/ByIds` with every `CcpiProject` field from the V2 spec, including `$expand` sections, filters, paging and validation errors (400/401). Every 10th project has null/empty fields. Env: `MOCK_PORT` (4010), `MOCK_TOTAL` (60), `MOCK_FAIL_RATE` (0-1, random 503s).
 
 ## Configuration (env)
 
 | Variable | Default | Notes |
 |---|---|---|
+| `APP_PROFILE` | required | `local`, `dev` or `prod` |
 | `CC_API_KEY` | required for dev/prod | sent as `x-api-key` query parameter |
 | `CC_BASE_URL` | real API for dev/prod, mock for local | |
 | `CC_PAGE_SIZE` / `CC_MAX_PAGES` | 25 / 100 | |
@@ -59,26 +43,13 @@ On your machine, `npm run local`, `npm run dev` or `npm run prod` is a manual ru
 | `CC_EXPAND` | | comma list, e.g. `projectRoles,projectDocuments` |
 | `CC_FILTERS` | | JSON for the `filters` object |
 | `CC_MAX_RETRIES` / `CC_TIMEOUT_MS` | 3 / 30000 | retries on 429/5xx/network, exponential backoff |
-| `APP_PROFILE` | required | `local`, `dev` or `prod` |
-| `DATABASE_URL` | | required for `dev`/`prod`, ignored for `local` |
-| `DB_SSL` | `true` for dev/prod | set `false` only for a local PostgreSQL without TLS |
+| `DATABASE_URL` | | required for dev/prod, ignored for local |
+| `DB_SSL` | `true` for dev/prod | `false` only for a local PostgreSQL without TLS |
+| `SERVICE_BUS_NAMESPACE` | | required for dev/prod, e.g. `sbns-oie-dev`; rejected for local |
+| `SERVICE_BUS_QUEUE` | `sbq-project-leads` | |
+| `PUBLISH_STALE_MINUTES` | 30 | a `Publishing` row older than this can be claimed again |
 | `LOG_LEVEL` | `debug` (local, dev), `info` (prod) | |
-
-## Database
-
-The app uses TypeORM. The entity is `src/entities/payload.ts`. The table is defined in `db/schema.sql`, and TypeORM never creates or changes tables (`synchronize` is off).
-
-- **local:** `db/schema.sql` is applied to the in-memory database automatically at startup.
-- **dev / prod:** run it yourself once, and again after any schema change. It is safe to re-run:
-  ```sh
-  psql "$DATABASE_URL" -f db/schema.sql
-  ```
-  If the table is missing, the app stops at startup with a message telling you to run it.
-
-When you change the table, update `db/schema.sql` and `src/entities/payload.ts` together.
-
-Table `payload`: `id` (random int, PK), `payload` (jsonb, one API page), `source` (`cc`), `status` (`Created`/`Processed`), `creation_date`, `lastupdate_date`, `batch_start_time`, `batch_end_time` (null until the batch finishes). With `LOG_LEVEL=debug`, every SQL statement is logged with its parameter count (not the values).
 
 ## Scripts
 
-`npm run build | typecheck | lint | test | start`. Container: `docker build -t batch-read-payload .`
+`npm run build | typecheck | lint | test | start | dev | prod`

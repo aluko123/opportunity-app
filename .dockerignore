@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+**/.idea
+local-runner
+process-lead-function
+infra

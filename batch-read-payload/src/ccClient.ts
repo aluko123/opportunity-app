@@ -1,5 +1,5 @@
 import type { Config } from './config.js';
-import { methodLogger, type Logger } from './logger.js';
+import { methodLogger, type Logger } from '@opportunity-app/shared';
 import type { ProjectLeadsRequest, ProjectLeadsResponse } from './types.js';
 
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
