@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 afterAll(() => void server.close());
 
-describe('runLocal (end to end: mock API -> payload -> queue -> processLead -> lead)', () => {
+describe('runLocal (end to end: mock API -> payload -> queue -> processLead -> rules -> lead + audit)', () => {
   it('stores every page, publishes every project and creates one lead per project', async () => {
     const r = await runLocal({ APP_PROFILE: 'local', CC_BASE_URL: baseUrl }, 'silent');
     expect(r.exitCode).toBe(0);
@@ -22,6 +22,10 @@ describe('runLocal (end to end: mock API -> payload -> queue -> processLead -> l
     expect(r.delivered).toBe(60);
     expect(r.deadLettered).toBe(0);
     expect(r.leads).toBe(60);
+    // Every project gets a lead with the status of its deciding rule, and one audited evaluation.
+    expect(r.leadStatuses).toEqual({ Send: 12, Stop: 45, Research: 3 });
+    expect(r.evaluations).toBe(60);
+    expect(r.evaluationDetails).toBeGreaterThan(60 * 76); // 33 calculated fields + 43 scoring rules + the qualification rules run
   });
 
   it('refuses any profile other than local', async () => {

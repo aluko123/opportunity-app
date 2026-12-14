@@ -39,8 +39,8 @@ export async function processLeadHandler(message: unknown, context: InvocationCo
   const msgLog = body.transmissionId ? baseLog.child({ transmissionId: body.transmissionId }) : baseLog;
   log.debug({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId }, 'Message received: processing lead');
   try {
-    const result = await processLead(await getDataSource(), body, msgLog);
-    log.info({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId, outcome: result.outcome }, 'Message completed');
+    const result = await processLead(await getDataSource(), body, msgLog, { ruleCacheMs: Number(process.env.RULES_CACHE_SECONDS ?? 300) * 1000 });
+    log.info({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId, outcome: result.outcome, status: result.outcome === 'created' ? result.status : undefined }, 'Message completed');
   } catch (err) {
     log.error(
       { payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId, err: err instanceof Error ? err.message : String(err) },

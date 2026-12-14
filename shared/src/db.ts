@@ -3,12 +3,21 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { DataSource, type Logger as OrmLogger } from 'typeorm';
 import type { DbConfig } from './config.js';
+import { RULE_AUDIT_ENTITIES } from './entities/audit.js';
 import { LeadEntity } from './entities/lead.js';
 import { PayloadEntity } from './entities/payload.js';
+import { RULE_CONFIG_ENTITIES } from './entities/rules.js';
 import type { Logger } from './logger.js';
 
 /** opportunity-app/db/schema.sql, resolved from both shared/src (tsx) and shared/dist (built). */
 export const SCHEMA_SQL_PATH = fileURLToPath(new URL('../../db/schema.sql', import.meta.url));
+/** opportunity-app/db/rules_data.sql: rules engine configuration data. */
+export const RULES_DATA_SQL_PATH = fileURLToPath(new URL('../../db/rules_data.sql', import.meta.url));
+
+export interface CreateDataSourceOptions {
+  /** In-memory database only: extra SQL files applied after schema.sql and rules_data.sql (e.g. local mock seed data). */
+  extraSqlFiles?: string[];
+}
 
 /** Sends TypeORM logs to pino. Queries go to debug with the parameter count only (payloads are large). */
 class PinoOrmLogger implements OrmLogger {
@@ -35,16 +44,18 @@ class PinoOrmLogger implements OrmLogger {
 }
 
 /**
- * local profile: in-memory pg-mem with db/schema.sql applied automatically.
+ * local profile: in-memory pg-mem with db/schema.sql and db/rules_data.sql applied automatically, or a localhost PostgreSQL
+ * when LOCAL_DB=postgres (both files run manually).
  * dev / prod: real PostgreSQL via DATABASE_URL. The schema must already exist (run db/schema.sql manually).
  */
 export async function createDataSource(
   cfg: DbConfig,
   log: Logger,
+  options: CreateDataSourceOptions = {},
 ): Promise<DataSource> {
   const common = {
     type: 'postgres' as const,
-    entities: [PayloadEntity, LeadEntity],
+    entities: [PayloadEntity, LeadEntity, ...RULE_CONFIG_ENTITIES, ...RULE_AUDIT_ENTITIES],
     synchronize: false,
     migrationsRun: false,
     logger: new PinoOrmLogger(log),
@@ -64,9 +75,9 @@ export async function createDataSource(
     // TypeORM calls these on connect; pg-mem does not implement them.
     mem.public.registerFunction({ name: 'current_database', implementation: () => 'local' });
     mem.public.registerFunction({ name: 'version', implementation: () => 'PostgreSQL 16 (pg-mem)' });
-    const sql = await readFile(SCHEMA_SQL_PATH, 'utf8');
-    mem.public.none(sql);
-    log.info({ schema: SCHEMA_SQL_PATH }, 'Using in-memory PostgreSQL (pg-mem); schema applied. Data is lost when the process exits.');
+    const sqlFiles = [SCHEMA_SQL_PATH, RULES_DATA_SQL_PATH, ...(options.extraSqlFiles ?? [])];
+    for (const file of sqlFiles) mem.public.none(await readFile(file, 'utf8'));
+    log.info({ sqlFiles }, 'Using in-memory PostgreSQL (pg-mem); schema and rules data applied. Data is lost when the process exits.');
     const ds = (await mem.adapters.createTypeormDataSource(common)) as DataSource;
     await ds.initialize();
     return ds;
@@ -87,7 +98,7 @@ export async function createDataSource(
 
 /** Fails fast with a clear message if db/schema.sql has not been run. */
 async function assertSchema(ds: DataSource): Promise<void> {
-  for (const table of ['payload', 'lead']) {
+  for (const table of ['payload', 'lead', 'qualification_rule', 'scoring_rule', 'calculated_field', 'rule_evaluation', 'rule_evaluation_detail']) {
     const rows = (await ds.query(`SELECT to_regclass($1) AS t`, [`public.${table}`])) as { t: string | null }[];
     if (!rows[0]?.t) {
       throw new Error(`Table "${table}" does not exist. Run db/schema.sql against this database first (psql "$DATABASE_URL" -f db/schema.sql).`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { query } from '../mock/mock-api.js';
+import { buildDataset } from '../mock/mock-data.js';
 
 // Every property of the CcpiProject schema in project-intelligence-v2-api.yaml
 const SCHEMA_FIELDS = [
@@ -27,9 +28,11 @@ describe('mock API', () => {
   });
 
   it('applies filters and paging', () => {
-    const r = query({ page_size: 100, filters: { stateAbbr: 'NJ' } }) as { totalRowCount: number; results: { address: { StateProvince: string }[] }[] };
-    expect(r.totalRowCount).toBe(10);
-    expect(r.results.every((p) => p.address[0]?.StateProvince === 'NJ')).toBe(true);
+    const r = query({ page_size: 100, filters: { stateAbbr: 'MO' } }) as { totalRowCount: number; results: { address: { StateProvince: string }[] }[] };
+    const expected = buildDataset(60).filter((x) => x.project.address[0]?.StateProvince === 'MO').length;
+    expect(expected).toBeGreaterThan(0);
+    expect(r.totalRowCount).toBe(expected);
+    expect(r.results.every((p) => p.address[0]?.StateProvince === 'MO')).toBe(true);
     const p2 = query({ page_number: 2, page_size: 25 }) as { rowsReturned: number };
     expect(p2.rowsReturned).toBe(25);
   });

@@ -1,0 +1,33 @@
+{
+  "name": "rules-engine",
+  "version": "0.1.0",
+  "description": "Runs the VCC qualification and scoring rules (db/rules_data.sql) against a ConstructConnect project and returns the decision with a full audit trail",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opportunity-app/shared": "0.1.0",
+    "jexl": "^2.3.0"
+  },
+  "devDependencies": {
+    "@types/jexl": "^2.3.4"
+  }
+}

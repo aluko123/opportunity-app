@@ -1,5 +1,8 @@
 // Deterministic fake data covering every field of the CcpiProject schema
 // (project-intelligence-v2-api.yaml), including the $expand sections.
+// Each project follows a rules scenario (SCENARIOS): the ConstructConnect fields are set so that a given
+// qualification or scoring rule fires, and mockFactsFor() gives the facts the JSON cannot carry
+// (client relationship, AI-extracted facts, ...). local-runner passes those facts to processLead.
 
 export const EXPAND_SECTIONS = [
   'projectTypes',
@@ -33,14 +36,75 @@ export const CONTRACT_TYPES = [
   'Open Sub Bidding',
 ] as const;
 
-const PLACES = [
-  { city: 'Ledgewood', state: 'NJ', stateName: 'New Jersey', county: 'Morris', zip: '07852', lat: 40.88382, lon: -74.655214 },
-  { city: 'Chicago', state: 'IL', stateName: 'Illinois', county: 'Cook', zip: '60601', lat: 41.8827, lon: -87.6233 },
-  { city: 'Denver', state: 'CO', stateName: 'Colorado', county: 'Denver', zip: '80202', lat: 39.7525, lon: -104.9995 },
-  { city: 'Austin', state: 'TX', stateName: 'Texas', county: 'Travis', zip: '78701', lat: 30.2711, lon: -97.7437 },
-  { city: 'Seattle', state: 'WA', stateName: 'Washington', county: 'King', zip: '98101', lat: 47.6097, lon: -122.3331 },
-  { city: 'Atlanta', state: 'GA', stateName: 'Georgia', county: 'Fulton', zip: '30303', lat: 33.7537, lon: -84.3863 },
+// Approximate city-centre coordinates (mock data only).
+const PLACE = {
+  kansasCity: { city: 'Kansas City', state: 'MO', stateName: 'Missouri', county: 'Jackson', zip: '64105', lat: 39.0997, lon: -94.5786 },
+  littleRock: { city: 'Little Rock', state: 'AR', stateName: 'Arkansas', county: 'Pulaski', zip: '72201', lat: 34.7465, lon: -92.2896 },
+  fayetteville: { city: 'Fayetteville', state: 'AR', stateName: 'Arkansas', county: 'Washington', zip: '72701', lat: 36.0626, lon: -94.1574 },
+  nashville: { city: 'Nashville', state: 'TN', stateName: 'Tennessee', county: 'Davidson', zip: '37201', lat: 36.1627, lon: -86.7816 },
+  memphis: { city: 'Memphis', state: 'TN', stateName: 'Tennessee', county: 'Shelby', zip: '38103', lat: 35.1495, lon: -90.049 },
+  dallas: { city: 'Dallas', state: 'TX', stateName: 'Texas', county: 'Dallas', zip: '75201', lat: 32.7767, lon: -96.797 },
+  atlanta: { city: 'Atlanta', state: 'GA', stateName: 'Georgia', county: 'Fulton', zip: '30303', lat: 33.7537, lon: -84.3863 },
+  ledgewood: { city: 'Ledgewood', state: 'NJ', stateName: 'New Jersey', county: 'Morris', zip: '07852', lat: 40.88382, lon: -74.655214 },
+};
+type Place = (typeof PLACE)[keyof typeof PLACE];
+/** States enabled for ConstructConnect in territory_state (db/rules_data.sql). */
+const ENABLED_PLACES: Place[] = [PLACE.kansasCity, PLACE.littleRock, PLACE.fayetteville, PLACE.nashville, PLACE.memphis];
+const PLACES: Place[] = Object.values(PLACE);
+
+/** A project that passes every screen: enabled state, Tier 1 retail, design stage, negotiated, $25M. */
+const QUALIFIED = {
+  stage: 'Design',
+  contractType: 'Negotiated GC/CM',
+  projectValue: 25_000_000,
+  ownership: 'Private',
+  projectStatus: 'Bidding',
+  categories: ['Retail'],
+};
+
+export interface Scenario {
+  name: string;
+  /** The rule this scenario is built to trigger, and the lead status it should end with. */
+  expect: { rule: string; status: 'Stop' | 'Early' | 'Research' | 'Send' };
+  place?: Place;
+  /** Overrides on the ConstructConnect project. `categories` is a list of names. */
+  project?: Partial<Record<string, unknown>> & { categories?: string[] };
+  /** Facts for engine / ai calculated fields (passed to processLead by local-runner). */
+  facts?: Record<string, unknown>;
+  sparse?: boolean;
+}
+
+/** One scenario per project, in order (project i uses SCENARIOS[i % length]). */
+export const SCENARIOS: Scenario[] = [
+  { name: 'qualified_active_client', expect: { rule: 'p1_push', status: 'Send' }, project: QUALIFIED, facts: { client_relationship: 'active' } },
+  { name: 'outside_territory_tx', expect: { rule: 'f3_state_not_enabled', status: 'Stop' }, place: PLACE.dallas, project: QUALIFIED },
+  { name: 'excluded_work_type', expect: { rule: 'f3_excluded_work_type', status: 'Stop' }, project: { ...QUALIFIED, categories: ['Single-family homes'] } },
+  { name: 'canceled', expect: { rule: 'f3_inactive_status', status: 'Stop' }, project: { ...QUALIFIED, projectStatus: 'Canceled' } },
+  { name: 'suppliers_only', expect: { rule: 'f3_suppliers_or_vendors_only', status: 'Stop' }, project: QUALIFIED, facts: { seeks_suppliers_only: true } },
+  { name: 'below_min_value', expect: { rule: 'f3_below_min_construction_value', status: 'Stop' }, project: { ...QUALIFIED, projectValue: 1_500_000 } },
+  { name: 'below_min_value_active_client', expect: { rule: 'p1_push', status: 'Send' }, project: { ...QUALIFIED, projectValue: 1_500_000 }, facts: { client_relationship: 'active' } },
+  { name: 'general_market_news', expect: { rule: 'f5_no_named_project', status: 'Stop' }, project: QUALIFIED, facts: { is_general_market_news: true } },
+  { name: 'value_unknown', expect: { rule: 'p1_lead_score_below_min', status: 'Stop' }, project: { ...QUALIFIED, projectValue: null } },
+  { name: 'early_stage_zoning_case', expect: { rule: 'p1_push', status: 'Send' }, project: QUALIFIED, facts: { item_type: 'zoning case', names_specific_site: true, client_relationship: 'past' } },
+  { name: 'gc_selected', expect: { rule: 's1_gc_selected', status: 'Stop' }, project: QUALIFIED, facts: { gc_selected: true } },
+  { name: 'direct_federal', expect: { rule: 's1_direct_federal', status: 'Stop' }, project: { ...QUALIFIED, ownership: 'Public - Federal' } },
+  { name: 'anchor_data_center', expect: { rule: 's1_anchor_only', status: 'Stop' }, project: { ...QUALIFIED, categories: ['Data Center'], projectValue: 1_200_000_000 } },
+  { name: 'no_build_intent', expect: { rule: 's1_no_build_intent', status: 'Stop' }, project: QUALIFIED, facts: { item_type: 'land sale', build_intent: false } },
+  { name: 'needs_recheck', expect: { rule: 's1_needs_recheck', status: 'Stop' }, project: QUALIFIED, facts: { days_since_confirmed: 45 } },
+  { name: 'low_confidence', expect: { rule: 'p1_confidence_below_min', status: 'Research' }, project: QUALIFIED,
+    facts: { client_relationship: 'active', independent_sources_agreeing: 0, conflict_level: 'major', days_since_update: 120 } },
+  { name: 'low_lead_score', expect: { rule: 'p1_lead_score_below_min', status: 'Stop' }, project: { ...QUALIFIED, categories: ['Healthcare'], contractType: 'Open GC Bidding', stage: 'Bidding', projectValue: 60_000_000 } },
+  { name: 'multifamily_past_client', expect: { rule: 'p1_push', status: 'Send' }, project: { ...QUALIFIED, categories: ['Multi-Family'], projectValue: 50_000_000 }, facts: { client_relationship: 'past' } },
+  { name: 'sparse_no_address', expect: { rule: 'f3_state_not_enabled', status: 'Stop' }, sparse: true },
+  { name: 'random', expect: { rule: '(varies)', status: 'Stop' } },
 ];
+
+export const scenarioFor = (index: number): Scenario => SCENARIOS[index % SCENARIOS.length]!;
+/** Facts for a mock project, by ccpiProjectId (local-runner passes these to processLead). */
+export function mockFactsFor(ccpiProjectId: unknown): Record<string, unknown> | undefined {
+  const i = Number(ccpiProjectId) - 333_000;
+  return Number.isInteger(i) && i >= 0 ? scenarioFor(i).facts : undefined;
+}
 const STATUSES = ['Planning', 'Bidding', 'Post-Bid', 'Under Construction', 'Awarded'];
 const STAGES = ['Concept', 'Design', 'Bidding', 'Post-Bid', 'Construction'];
 const TRADES = ['General Building', 'Electrical', 'Mechanical', 'Civil', 'Roofing'];
@@ -105,9 +169,10 @@ const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
 export function buildRecord(i: number): MockRecord {
   const r = rng(i);
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(r() * arr.length)] as T;
-  const place = PLACES[i % PLACES.length]!;
-  // Every 10th project is "sparse": nullable fields are null and arrays are empty.
-  const sparse = i % 10 === 9;
+  const scenario = scenarioFor(i);
+  const place = scenario.place ?? (scenario.name === 'random' ? PLACES[i % PLACES.length]! : ENABLED_PLACES[i % ENABLED_PLACES.length]!);
+  // "sparse": nullable fields are null and arrays are empty.
+  const sparse = scenario.sparse === true;
 
   const projectId = 7_000_000 + i;
   const ccpiProjectId = 333_000 + i;
@@ -117,7 +182,8 @@ export function buildRecord(i: number): MockRecord {
   const completion = addDays(commence, 200 + Math.floor(r() * 400));
   const documentCount = sparse ? 0 : 5 + Math.floor(r() * 60);
   const addendaCount = documentCount === 0 ? 0 : Math.floor(r() * Math.min(5, documentCount));
-  const uses = sparse ? [] : [pick(USES), ...(r() > 0.5 ? [pick(USES)] : [])].filter((u, k, a) => a.indexOf(u) === k);
+  const randomUses = [pick(USES), ...(r() > 0.5 ? [pick(USES)] : [])].filter((u, k, a) => a.indexOf(u) === k);
+  const uses = sparse ? [] : (scenario.project?.categories ?? randomUses);
   const avail = pick(AVAIL);
   const csi = [...new Set([pick(CSI), pick(CSI), pick(CSI)])];
   const statusName = pick(STATUSES);
@@ -161,6 +227,11 @@ export function buildRecord(i: number): MockRecord {
       : [{ AddressLine1: `${10 + i} Main St`, City: place.city, StateProvince: place.state, PostalCode: place.zip }],
     location: { latitude: sparse ? null : place.lat, longitude: sparse ? null : place.lon },
   };
+  if (scenario.project) {
+    const { categories: _names, ...fields } = scenario.project;
+    void _names; // already used for `uses`
+    Object.assign(project, fields);
+  }
 
   const roleItems = (n: number) =>
     ROLES.slice(0, n).map((role, k) => ({

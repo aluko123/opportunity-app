@@ -26,6 +26,15 @@ describe('profile and DB config', () => {
     expect(loadDbConfig({ APP_PROFILE: 'local', DATABASE_URL: 'postgres://x' })).toEqual({ profile: 'local', dbMode: 'memory', databaseUrl: undefined, dbSsl: false });
   });
 
+  it('local with LOCAL_DB=postgres uses LOCAL_DATABASE_URL, localhost only, no TLS', () => {
+    const env = { APP_PROFILE: 'local', LOCAL_DB: 'postgres' };
+    expect(() => loadDbConfig(env)).toThrow(/LOCAL_DATABASE_URL is required/);
+    expect(() => loadDbConfig({ ...env, LOCAL_DATABASE_URL: 'postgres://u:p@db.example.com/x' })).toThrow(/localhost/);
+    expect(() => loadDbConfig({ APP_PROFILE: 'local', LOCAL_DB: 'x' })).toThrow(/LOCAL_DB must be/);
+    expect(loadDbConfig({ ...env, LOCAL_DATABASE_URL: 'postgres://u:p@localhost:5432/x', DATABASE_URL: 'postgres://remote/y' })).toEqual({
+      profile: 'local', dbMode: 'postgres', databaseUrl: 'postgres://u:p@localhost:5432/x', dbSsl: false,
+    });
+  });
   it.each(['dev', 'prod'])('%s requires DATABASE_URL and defaults to TLS', (APP_PROFILE) => {
     expect(() => loadDbConfig({ APP_PROFILE })).toThrow(/DATABASE_URL/);
     expect(loadDbConfig({ APP_PROFILE, DATABASE_URL: 'postgres://u:p@h/db' })).toMatchObject({ dbMode: 'postgres', dbSsl: true });

@@ -1,6 +1,10 @@
 import { EntitySchema } from 'typeorm';
 
-export const LEAD_STATUSES = ['New'] as const;
+/**
+ * New = stored, rules not run yet. The others come from the deciding qualification_rule:
+ * action exclude -> Stop; action keep -> outcome stop -> Stop, early_stage -> Early, research -> Research, push -> Send.
+ */
+export const LEAD_STATUSES = ['New', 'Stop', 'Early', 'Research', 'Send'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
 export interface Lead {

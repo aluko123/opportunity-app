@@ -38,10 +38,24 @@ export function isLocalHost(url: string, name = 'URL'): boolean {
   }
 }
 
-/** local: in-memory DB, DATABASE_URL ignored. dev / prod: DATABASE_URL required, TLS on unless DB_SSL=false. */
+/**
+ * local: in-memory DB by default. LOCAL_DB=postgres uses the PostgreSQL named by LOCAL_DATABASE_URL, which must be on localhost
+ * (DATABASE_URL is ignored, so a dev / prod URL in your shell can never be used by a local run).
+ * dev / prod: DATABASE_URL required, TLS on unless DB_SSL=false.
+ */
 export function loadDbConfig(env: NodeJS.ProcessEnv = process.env): DbConfig {
   const profile = parseProfile(env.APP_PROFILE);
-  if (profile === 'local') return { profile, dbMode: 'memory', databaseUrl: undefined, dbSsl: false };
+  if (profile === 'local') {
+    const mode = env.LOCAL_DB || 'memory';
+    if (mode !== 'memory' && mode !== 'postgres') throw new Error(`LOCAL_DB must be "memory" or "postgres", got "${mode}"`);
+    if (mode === 'memory') return { profile, dbMode: 'memory', databaseUrl: undefined, dbSsl: false };
+    const url = env.LOCAL_DATABASE_URL;
+    if (!url) throw new Error('LOCAL_DATABASE_URL is required when LOCAL_DB=postgres (e.g. postgres://user:pass@localhost:5432/opportunity)');
+    if (!isLocalHost(url, 'LOCAL_DATABASE_URL')) {
+      throw new Error(`APP_PROFILE=local only uses a PostgreSQL on this machine; LOCAL_DATABASE_URL host is not localhost. Use APP_PROFILE=dev for a remote database.`);
+    }
+    return { profile, dbMode: 'postgres', databaseUrl: url, dbSsl: env.DB_SSL === 'true' };
+  }
   if (!env.DATABASE_URL) throw new Error(`DATABASE_URL is required when APP_PROFILE=${profile}`);
   // Azure Database for PostgreSQL requires TLS, so it is on by default outside local.
   return { profile, dbMode: 'postgres', databaseUrl: env.DATABASE_URL, dbSsl: env.DB_SSL !== 'false' };

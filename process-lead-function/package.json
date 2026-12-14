@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@azure/functions": "^4.7.0",
-    "@opportunity-app/shared": "0.1.0"
+    "@opportunity-app/shared": "0.1.0",
+    "rules-engine": "0.1.0"
   }
 }

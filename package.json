@@ -5,6 +5,7 @@
   "description": "VCC Opportunity Application (npm workspaces)",
   "workspaces": [
     "shared",
+    "rules-engine",
     "batch-read-payload",
     "process-lead-function",
     "local-runner"
@@ -18,7 +19,8 @@
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
     "mock-api": "npm run mock-api -w local-runner",
-    "local": "npm run local -w local-runner"
+    "local": "npm run local -w local-runner",
+    "local:pg": "npm run local:pg -w local-runner"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
