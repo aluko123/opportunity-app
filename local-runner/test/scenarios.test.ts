@@ -26,6 +26,16 @@ describe('mock scenarios cover the rules', () => {
     for (const s of SCENARIOS.filter((x) => x.name !== 'random')) {
       expect(got[s.name], s.name).toEqual(s.expect);
     }
+    // lead.nearest_office holds the office the rules found (audit lookup), and is set for some scenario.
+    const leads = await ds.getRepository(LeadEntity).find();
+    let withOffice = 0;
+    for (const l of leads) {
+      const ev = await ds.getRepository(RuleEvaluationEntity).findOneByOrFail({ id: l.ruleDecisionId! });
+      const office = (ev.lookupValues as { nearest_office?: { office: string } } | null)?.nearest_office?.office ?? null;
+      expect(l.nearestOffice, `lead ${l.ccpiProjectId}`).toBe(office);
+      if (office) withOffice++;
+    }
+    expect(withOffice).toBeGreaterThan(0);
     // Every qualification rule is reached by at least one scenario (as decision or flag).
     const decided = new Set(Object.values(got).map((g) => g.rule));
     const flagged = new Set((await ds.getRepository(RuleEvaluationEntity).find()).flatMap((e) => e.flags ?? []));

@@ -7,6 +7,8 @@ import { EntitySchema } from 'typeorm';
 export const LEAD_STATUSES = ['New', 'Stop', 'Early', 'Research', 'Send'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 
+export const PUSH_STATUSES = ['NotPushed', 'Pushing', 'Pushed', 'Failed', 'Review'] as const;
+export type PushStatus = (typeof PUSH_STATUSES)[number];
 export interface Lead {
   id: number;
   projectId: number | null;
@@ -50,6 +52,15 @@ export interface Lead {
   payloadId: number | null;
   priority: string | null;
   projectDesc: string | null;
+  /** office_location.office_name closest to the site (M4); null when unknown. Groups the weekly push cap. */
+  nearestOffice: string | null;
+  /** Pipedrive push (weekly job). The Engine ID in Pipedrive is `id`. */
+  pipedriveLeadId: string | null;
+  pushStatus: PushStatus;
+  pushAttempts: number;
+  pushError: string | null;
+  pushStartedAt: Date | null;
+  pushedAt: Date | null;
   creationDate: Date;
   lastUpdateDate: Date;
 }
@@ -102,6 +113,13 @@ export const LeadEntity = new EntitySchema<Lead>({
     payloadId: int('payload_id'),
     priority: text('priority'),
     projectDesc: text('project_desc'),
+    nearestOffice: text('nearest_office'),
+    pipedriveLeadId: text('pipedrive_lead_id'),
+    pushStatus: { name: 'push_status', type: 'text', default: 'NotPushed' },
+    pushAttempts: { name: 'push_attempts', type: 'integer', default: 0 },
+    pushError: text('push_error'),
+    pushStartedAt: { name: 'push_started_at', type: 'timestamptz', nullable: true },
+    pushedAt: { name: 'pushed_at', type: 'timestamptz', nullable: true },
     creationDate: { name: 'creation_date', type: 'timestamptz' },
     lastUpdateDate: { name: 'lastupdate_date', type: 'timestamptz' },
   },

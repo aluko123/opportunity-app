@@ -1,5 +1,7 @@
 import type { CcpiProject, Lead } from '@opportunity-app/shared';
 
+/** Set by the weekly push job; the database defaults apply on insert. */
+type PushColumns = 'pipedriveLeadId' | 'pushStatus' | 'pushAttempts' | 'pushError' | 'pushStartedAt' | 'pushedAt';
 type Raw = Record<string, unknown>;
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
@@ -24,7 +26,7 @@ function dateOnly(v: unknown): string | null {
 }
 
 export interface LeadMapping {
-  lead: Omit<Lead, 'id' | 'creationDate' | 'lastUpdateDate'>;
+  lead: Omit<Lead, 'id' | 'creationDate' | 'lastUpdateDate' | PushColumns | 'nearestOffice'>;
   /** Fields that were present but could not be converted (logged by the caller). */
   invalidFields: string[];
 }

@@ -116,6 +116,12 @@ function detailRows(evaluationId: number, r: EvaluationResult): RuleEvaluationDe
  * Runs the rules for one project and stores the lead with its audit trail.
  * A lead that already exists for the ccpi_project_id is logged and treated as successful (no rules run).
  */
+/** Office name the rules found closest to the site (lookup `nearest_office`), or null. */
+function nearestOfficeOf(lookups: Record<string, unknown>): string | null {
+  const office = (lookups.nearest_office as { office?: unknown } | undefined)?.office;
+  return typeof office === 'string' && office ? office : null;
+}
+
 export async function processLead(
   ds: DataSource,
   message: LeadMessage,
@@ -152,7 +158,8 @@ export async function processLead(
     const at = new Date();
     try {
       await ds.transaction(async (m) => {
-        const row: Lead = { ...lead, id: leadId, status, ruleDecisionId: evaluationId, creationDate: at, lastUpdateDate: at };
+        // Push columns are left out: the database defaults apply (push_status = 'NotPushed').
+        const row = { ...lead, id: leadId, status, nearestOffice: nearestOfficeOf(result.lookupValues), ruleDecisionId: evaluationId, creationDate: at, lastUpdateDate: at };
         // jsonb columns need the full-row cast (open-ended JSON values).
         await m.getRepository(LeadEntity).insert(row as QueryDeepPartialEntity<Lead>);
         await m.getRepository(RuleEvaluationEntity).insert(evaluationRow(evaluationId, leadId, message, source, result, at) as QueryDeepPartialEntity<RuleEvaluation>);

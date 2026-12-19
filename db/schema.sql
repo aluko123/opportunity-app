@@ -63,6 +63,14 @@ CREATE TABLE IF NOT EXISTS lead (
   payload_id                     INTEGER          REFERENCES payload (id),
   priority                       TEXT,                           -- not set yet
   project_desc                   TEXT,                           -- not set yet
+  nearest_office                 TEXT,                           -- office_location.office_name closest to the site (M4); null when the site has no coordinates. Groups the weekly cap (P2); never sent to Pipedrive
+  -- Weekly Pipedrive push (Engine ID in Pipedrive = id). Existing databases: db/migrations/001_lead_push_columns.sql
+  pipedrive_lead_id              TEXT,                           -- Pipedrive Lead id (a UUID string)
+  push_status                    TEXT             NOT NULL DEFAULT 'NotPushed' CHECK (push_status IN ('NotPushed', 'Pushing', 'Pushed', 'Failed', 'Review')),
+  push_attempts                  INTEGER          NOT NULL DEFAULT 0,
+  push_error                     TEXT,                           -- last failure, cleared on success
+  push_started_at                TIMESTAMPTZ,                    -- set when claimed ('Pushing'); used to reset stuck rows
+  pushed_at                      TIMESTAMPTZ,                    -- set when 'Pushed'
   creation_date                  TIMESTAMPTZ      NOT NULL,
   lastupdate_date                TIMESTAMPTZ      NOT NULL,
   CONSTRAINT lead_ccpi_project_id_key UNIQUE (ccpi_project_id)
