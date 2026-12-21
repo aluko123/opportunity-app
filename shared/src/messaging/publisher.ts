@@ -1,4 +1,4 @@
-import type { CcpiProject } from '../types.js';
+import type { CcpiProject, PublicSourceMeta } from '../types.js';
 
 /** Default queue name. Namespace: sbns-oie-<env>. */
 export const LEAD_QUEUE_NAME = 'sbq-project-leads';
@@ -9,6 +9,8 @@ export interface LeadMessage {
   project: CcpiProject;
   /** Id of the batch run that sent it, so the Function's logs can be matched to the batch's. */
   transmissionId?: string;
+  /** Set for a project from a public source: which one, and how far to trust it (merge rule M6). */
+  publicSource?: PublicSourceMeta;
 }
 
 export interface OutgoingMessage {
@@ -23,8 +25,9 @@ export interface Publisher {
   close(): Promise<void>;
 }
 
-export function leadMessageId(payloadId: number, ccpiProjectId: number): string {
-  return `${payloadId}-${ccpiProjectId}`;
+/** `<payloadId>-<ccpiProjectId>` for ConstructConnect, `<payloadId>-<publicLeadId>` for a public project. */
+export function leadMessageId(payloadId: number, projectId: number | string): string {
+  return `${payloadId}-${projectId}`;
 }
 
 /** Checks a received message body; throws with a clear reason if it is not a LeadMessage. */

@@ -1,18 +1,44 @@
 import { EntitySchema } from 'typeorm';
 
 /**
- * New = stored, rules not run yet. The others come from the deciding qualification_rule:
+ * New = stored, rules not run yet. Stop / Early / Research / Send come from the deciding qualification_rule:
  * action exclude -> Stop; action keep -> outcome stop -> Stop, early_stage -> Early, research -> Research, push -> Send.
+ * Converted / Won / Lost / Rejected / Ignored are outcomes set from Pipedrive: a lead in one of them is never updated.
  */
-export const LEAD_STATUSES = ['New', 'Stop', 'Early', 'Research', 'Send'] as const;
+export const LEAD_STATUSES = ['New', 'Stop', 'Early', 'Research', 'Send', 'Converted', 'Won', 'Lost', 'Rejected', 'Ignored'] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
+/** Statuses that freeze a lead: a new payload no longer updates it. */
+export const FINAL_LEAD_STATUSES: readonly LeadStatus[] = ['Converted', 'Won', 'Lost', 'Rejected', 'Ignored'];
+export const isFinalLeadStatus = (s: string): boolean => (FINAL_LEAD_STATUSES as readonly string[]).includes(s);
+
+export type LeadSource = 'cc' | 'public';
+
+/** Which source wrote a stored field (merge rule M6). rank: 3 record, 2 news, 1 social; ConstructConnect is always kept. */
+export interface FieldSource {
+  source: LeadSource;
+  rank: number;
+  /** public_source.name; absent for ConstructConnect */
+  publicSource?: string;
+  at: string;
+}
 
 export const PUSH_STATUSES = ['NotPushed', 'Pushing', 'Pushed', 'Failed', 'Review'] as const;
 export type PushStatus = (typeof PUSH_STATUSES)[number];
 export interface Lead {
   id: number;
   projectId: number | null;
-  ccpiProjectId: number;
+  /** ConstructConnect id; null for a lead that only has public sources. */
+  ccpiProjectId: number | null;
+  /** 'cc' once ConstructConnect has the project (it always wins), otherwise 'public'. */
+  source: LeadSource;
+  /** Standardized address + cleaned title; matches a public lead to its later ConstructConnect record. */
+  dedupeKey: string | null;
+  /** First 16 hex characters of SHA-1(dedupeKey), e.g. 767a8f0b8c865f96. */
+  publicLeadId: string | null;
+  /** Per field: who wrote the stored value. */
+  fieldSources: Record<string, FieldSource> | null;
+  /** Hash of the last project each source delivered (see projectHash): an identical project is not sent or processed again. */
+  sourceHashes: Partial<Record<LeadSource, string>> | null;
   title: string | null;
   /** numeric(15,2); the pg driver returns numeric as a string to avoid precision loss. */
   projectValue: string | null;
@@ -75,7 +101,12 @@ export const LeadEntity = new EntitySchema<Lead>({
   columns: {
     id: { type: 'integer', primary: true },
     projectId: int('project_id'),
-    ccpiProjectId: { name: 'ccpi_project_id', type: 'integer', unique: true },
+    ccpiProjectId: { name: 'ccpi_project_id', type: 'integer', unique: true, nullable: true },
+    source: { type: 'text', default: 'cc' },
+    dedupeKey: { name: 'dedupe_key', type: 'text', unique: true, nullable: true },
+    publicLeadId: { name: 'public_lead_id', type: 'text', unique: true, nullable: true },
+    fieldSources: { name: 'field_sources', type: 'jsonb', nullable: true },
+    sourceHashes: { name: 'source_hashes', type: 'jsonb', nullable: true },
     title: text('title'),
     projectValue: { name: 'project_value', type: 'numeric', precision: 15, scale: 2, nullable: true },
     projectStatus: text('project_status'),

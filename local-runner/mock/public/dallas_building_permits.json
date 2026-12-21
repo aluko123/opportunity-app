@@ -1,0 +1,90 @@
+[
+ {
+  "permit_number": "COM-NEW-26-000088",
+  "work_description": "DSST COLL Mountain View Dallas College.A 80'x40' metal structure will be built on concrete slab for someMountain View Dallas College.",
+  "value": null,
+  "issued_date": "@usdate(-5)",
+  "permit_type": "Commercial New Construction Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "4849 W ILLINOIS AVE",
+  "zip_code": "75211"
+ },
+ {
+  "permit_number": "COM-NEW-26-000116",
+  "work_description": "QYEAM MEETING 5.7.2026 (ALL DAY) New construction - rebuild of 2-story multifamily (damaged by fire & demolished) - 8 units: 2 one-bedroom & 6 two-bedroom units",
+  "value": null,
+  "issued_date": "@usdate(-3)",
+  "permit_type": "Commercial New Construction Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "2777 N BUCKNER BLVD",
+  "zip_code": "75228"
+ },
+ {
+  "permit_number": "RES-SOLAR-26-000277",
+  "work_description": "MCR NO/BATTERY Installation of a 13 MODULES - ROOFMOUNTED - 5.330 kW DC, 5.760 kW AC",
+  "value": null,
+  "issued_date": "@usdate(-8)",
+  "permit_type": "Residential Solar/PV Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "1506 QUARTET DR",
+  "zip_code": "75241"
+ },
+ {
+  "permit_number": "RES-DSW-26-000303",
+  "work_description": "Install new driveway to home.Remove existing sidewalk and install new approach**This permit authorizes work only for the approved trade. Construction, erection, or alteration of any structure will require a separate permit and may require additional trade permits.**",
+  "value": null,
+  "issued_date": "@usdate(-5)",
+  "permit_type": "Residential Drive Approach and Sidewalk Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "4536 LUZON ST",
+  "zip_code": "75216"
+ },
+ {
+  "permit_number": "RES-SOLAR-26-000289",
+  "work_description": "MCR W/BATTERY Installation of a 1 TESLA POWERWALL 3 BATTERY ADDITION - 13.500 kWh CAPACITY and a 200A MPU",
+  "value": null,
+  "issued_date": "@usdate(-6)",
+  "permit_type": "Residential Solar/PV Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "6585 LAZY RIVER DR",
+  "zip_code": "75241"
+ },
+ {
+  "permit_number": "COM-MEC-26-001478",
+  "work_description": "Inspected ductwork, removed old and replaced with new for unit #2148 (two 5\" ducts, one 7\" duct, and one 9\" duct)**This permit authorizes work only for the approved trade. Construction, erection, or alteration of any structure will require a separate permit and may require additional trade permits.**",
+  "value": null,
+  "issued_date": "@usdate(-5)",
+  "permit_type": "Commercial Mechanical Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "7077 WATERCREST PKWY",
+  "zip_code": "75231"
+ },
+ {
+  "permit_number": "RES-ALT-ADD-26-001171",
+  "work_description": "NSFAA Construct a new 77-square-foot A-frame (gable-style) patio cover, including all required posts, beams, rafters, OSB roof sheathing, matching shingles, and decorative T1-11 siding.Install a new 77-square-foot, 4-inch-thick reinforced concrete slab with #3 rebar spaced 18 inches on center, along with one 12-inch by 12-inch concrete pier footing.Provide a standard electrical installation consisting of one high-wall receptacle and one fan-rated ceiling box.",
+  "value": null,
+  "issued_date": "@usdate(-5)",
+  "permit_type": "Residential Alteration Addition Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "1310 LUCCHESE LN",
+  "zip_code": "75253"
+ },
+ {
+  "permit_number": "RES-SOLAR-26-000296",
+  "work_description": "MCR W/BATTERY To install a roof mounted solar pv system including batteries and a main panel upgrade service 225A - 32 MODULES - 13.120 kW DC, 9.550 kW AC SYSTEM SIZE -",
+  "value": null,
+  "issued_date": "@usdate(-2)",
+  "permit_type": "Residential Solar/PV Permit",
+  "land_use": null,
+  "contractor": null,
+  "street_address": "9211 SOPHORA DR",
+  "zip_code": "75249"
+ }
+]

@@ -23,8 +23,14 @@ const versionedColumns = {
 
 export interface TerritoryState {
   stateCode: string;
-  source: 'cc' | 'public';
+  /** 'cc', 'public' or 'cc,public' (both; ConstructConnect first). */
+  source: 'cc' | 'public' | 'cc,public';
   enabled: boolean;
+}
+
+/** True when the territory row covers `source`: 'cc,public' covers both, otherwise the value must match. */
+export function territoryCovers(rowSource: string, source: 'cc' | 'public'): boolean {
+  return rowSource.split(',').some((s) => s.trim() === source);
 }
 export const TerritoryStateEntity = new EntitySchema<TerritoryState>({
   name: 'TerritoryState',

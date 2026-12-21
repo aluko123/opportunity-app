@@ -12,7 +12,10 @@ Everything runs in one process because the in-memory database only exists inside
 # from opportunity-app
 npm run mock-api     # terminal 1: mock ConstructConnect API on :4010
 npm run local        # terminal 2: one run, then exit
+npm run local -- --only nashville_building_permits_issued --state TN --dump out.json
 ```
+
+The run reads ConstructConnect from the mock. `npm run local` (in-memory) reads the public sources from the fixture files in `mock/public/` (see its README); `npm run local:pg` reads the real public sites, and Claude maps the public records with the key from `.env.local` (`ANTHROPIC_API_KEY`, git-ignored). `LLM_PROVIDER=fake` runs fully offline without Claude. `local:pg` needs `CONTACT_EMAIL` in `.env.local`; `PUBLIC_SOURCES_MODE=fixture` makes it use the fixtures instead.
 
 Optional settings: copy `.env.local.example` to `.env.local`. `LOCAL_MAX_DELIVERY_COUNT` (default 10) sets how often the in-memory queue retries a message before dead-lettering it.
 

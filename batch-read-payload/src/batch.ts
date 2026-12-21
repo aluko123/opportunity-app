@@ -20,13 +20,19 @@ export async function runBatch(
   client: ConstructConnectClient,
   repo: PayloadRepository,
   baseLog: Logger,
+  /** Enabled ConstructConnect states, asked for in one call ("stateAbbr": ["MO","AR","TN"]). Omitted = no state filter. */
+  states?: string[],
 ): Promise<BatchResult> {
   const log = methodLogger(baseLog, 'Batch', 'runBatch');
   const batchStart = new Date();
   const payloadIds: number[] = [];
   let projects = 0;
   let page = 1;
-  log.info({ batchStart: batchStart.toISOString(), pageSize: cfg.pageSize, maxPages: cfg.maxPages }, 'Batch started: reading ProjectLeads page by page');
+  if (states && states.length > 0 && cfg.filters && 'stateAbbr' in cfg.filters) {
+    log.warn({ configured: cfg.filters.stateAbbr, states }, 'CC_FILTERS has a stateAbbr: ignored, the enabled states in territory_state are used');
+  }
+  const filters = states && states.length > 0 ? { ...cfg.filters, stateAbbr: states } : cfg.filters;
+  log.info({ batchStart: batchStart.toISOString(), pageSize: cfg.pageSize, maxPages: cfg.maxPages, states: states ?? 'all' }, 'Batch started: reading ProjectLeads page by page');
 
   for (; page <= cfg.maxPages; page++) {
     const body: ProjectLeadsRequest = {
@@ -35,7 +41,7 @@ export async function runBatch(
       sortDir: 'desc',
       ...(cfg.updatedAfter && { updatedAfter: cfg.updatedAfter }),
       ...(cfg.expand && { $expand: cfg.expand }),
-      ...(cfg.filters && { filters: cfg.filters }),
+      ...(filters && { filters }),
     };
     const res = await client.getProjectLeads(body);
     if (res.results.length === 0) {

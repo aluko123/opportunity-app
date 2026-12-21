@@ -1,0 +1,149 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "Permit__": "T2026103197",
+    "Purpose": "To conduct new tenant build-out for DEXORY (warehouse).  Expansion by tenant currently occupying adjacent Suite 530 (2026011575:DEXORY). Project scope to include construction of a new demising wall and installation of two (2) new interior overhead doors. No change to exterior building/roof lines or footprint.  See Shell permit CACH-2023076813. IR, OV-FLD.",
+    "Const_Cost": 1158907,
+    "Date_Entered": "@epoch(-9)",
+    "Permit_Type_Description": "Building Commercial - Tenant Finish Out",
+    "Permit_Subtype_Description": "Warehouse, Storage S-1",
+    "Contact": "Contact withheld",
+    "Address": "131 CRESTLINE XING 530",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.18677664,
+    "Lon": -86.87205393,
+    "Parcel": "08000000200"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026103185",
+    "Purpose": "Renovation of an existing medical office building for maternal office to include ultrasound rooms. no change to footprint.",
+    "Const_Cost": 1070000,
+    "Date_Entered": "@epoch(-9)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Medical Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "201 23RD AVE N",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.15090322,
+    "Lon": -86.80660308,
+    "Parcel": "09215004100"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026102849",
+    "Purpose": "The scope of work consists of the interior renovation of the parish offices at Christ the King Church with no additional sf added. Renovations include the interior finishes in various spaces, replacement of incandescent lighting with led lighting throughout the building, modifications to the existing ductwork routing at the first floor, renovation of an existing restroom to meet ADA, and adding a new sloped sidewalk and stair along the front of the building for ADA egress.",
+    "Const_Cost": 650000,
+    "Date_Entered": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Community Education, Lecture Halls",
+    "Contact": "Contact withheld",
+    "Address": "3001 BELMONT BLVD",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37212",
+    "Lat": 36.11886827,
+    "Lon": -86.79700416,
+    "Parcel": "11708006600"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026103987",
+    "Purpose": "to conduct interior demo work to existing building. will require separate build out permit.",
+    "Const_Cost": 61170,
+    "Date_Entered": "@epoch(-5)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "220 GREAT CIRCLE RD",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37228",
+    "Lat": 36.19426701,
+    "Lon": -86.79227890999998,
+    "Parcel": "07113001300"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026102763",
+    "Purpose": "This project solely consists of the downgrading of an existing fire-rated wall at Metro Nashville Public School's Alex Green Elementary.   This existing interior wall is located between the existing storm shelter portion of the building and the rest of the existing building. This wall is being downgraded from a 2-hour fire-rated fire barrier wall to a non-rated wall because it's no longer required under current adopted codes.",
+    "Const_Cost": 500,
+    "Date_Entered": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Community Education, Lecture Halls",
+    "Contact": "Contact withheld",
+    "Address": "3921 LLOYD RD",
+    "City": "WHITES CREEK",
+    "State": "TN",
+    "ZIP": "37189",
+    "Lat": 36.253677,
+    "Lon": -86.83200698,
+    "Parcel": "04900004400"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026102782",
+    "Purpose": "Renovation of existing spaces for Schumacker for general office occupancy. no change to footprint.",
+    "Const_Cost": 0,
+    "Date_Entered": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "609 MERRITT AVE 206",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.1395222,
+    "Lon": -86.77062358,
+    "Parcel": "10507047800"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026102892",
+    "Purpose": "To conduct interior renovations for new tenant; PINNACLE COLORS (general office, professional services). 7,575sf space. No change to exterior building/roof lines or footprint. UDO, CL, OV-AIR.",
+    "Const_Cost": 0,
+    "Date_Entered": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "2710 OLD LEBANON PIKE 12",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37214",
+    "Lat": 36.17038546,
+    "Lon": -86.66780305999998,
+    "Parcel": "09601016100"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "T2026103601",
+    "Purpose": "In request for amend permit to coordinate on site design changes. See attached narrative letter. Mechanical: Updated load schedule, oven-line heat-load coordination, diffuser removal, and duct sizing.  Electrical: Revised kitchen equipment circuits, including an added oven circuit and adjusted proofer power, added patio lighting and updated layouts and panel schedules. Plumbing: Revised kitchen rough-ins, sanitary and domestic-water plans and restroom fixture connections.",
+    "Const_Cost": 0,
+    "Date_Entered": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Amend Permit",
+    "Permit_Subtype_Description": "Restaurant (Take Out)",
+    "Contact": "Contact withheld",
+    "Address": "2901 12TH AVE S",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37204",
+    "Lat": 36.12159798,
+    "Lon": -86.79052491,
+    "Parcel": "118010P00100CO"
+   }
+  }
+ ],
+ "exceededTransferLimit": false
+}

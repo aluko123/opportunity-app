@@ -25,7 +25,12 @@ CREATE INDEX IF NOT EXISTS payload_status_idx ON payload (status);
 CREATE TABLE IF NOT EXISTS lead (
   id                             INTEGER          PRIMARY KEY,   -- random number assigned by the app
   project_id                     INTEGER,
-  ccpi_project_id                INTEGER          NOT NULL,
+  ccpi_project_id                INTEGER,                        -- ConstructConnect id; null for a lead that only has public sources
+  source                         TEXT             NOT NULL DEFAULT 'cc' CHECK (source IN ('cc', 'public')),  -- 'cc' once ConstructConnect has the project (it always wins), else 'public'
+  dedupe_key                     TEXT,                           -- standardized address + cleaned title (lead_identity); matches a public lead to its later ConstructConnect record
+  public_lead_id                 TEXT,                           -- first 16 hex chars of SHA-1(dedupe_key), e.g. 767a8f0b8c865f96; cannot clash with ccpi_project_id
+  field_sources                  JSONB,                          -- per field: which source wrote the stored value, its rank and when (merge rule M6)
+  source_hashes                  JSONB,                          -- {"cc": hash, "public": hash}: SHA-256 of the last project each source delivered; an identical project is skipped
   title                          TEXT,
   project_value                  NUMERIC(15, 2),
   project_status                 TEXT,
@@ -58,7 +63,7 @@ CREATE TABLE IF NOT EXISTS lead (
   postal_code                    TEXT,
   latitude                       DOUBLE PRECISION,               -- from location
   longitude                      DOUBLE PRECISION,
-  status                         TEXT             NOT NULL CHECK (status IN ('New', 'Stop', 'Early', 'Research', 'Send')),  -- from the deciding rule
+  status                         TEXT             NOT NULL CONSTRAINT lead_status_check CHECK (status IN ('New', 'Stop', 'Early', 'Research', 'Send', 'Converted', 'Won', 'Lost', 'Rejected', 'Ignored')),  -- Stop/Early/Research/Send come from the deciding rule; Converted/Won/Lost/Rejected/Ignored are outcomes set from Pipedrive, and a lead in one of them is never updated by a new payload
   rule_decision_id               INTEGER,                        -- latest rule_evaluation.id
   payload_id                     INTEGER          REFERENCES payload (id),
   priority                       TEXT,                           -- not set yet
@@ -73,7 +78,13 @@ CREATE TABLE IF NOT EXISTS lead (
   pushed_at                      TIMESTAMPTZ,                    -- set when 'Pushed'
   creation_date                  TIMESTAMPTZ      NOT NULL,
   lastupdate_date                TIMESTAMPTZ      NOT NULL,
-  CONSTRAINT lead_ccpi_project_id_key UNIQUE (ccpi_project_id)
+  CONSTRAINT lead_ccpi_project_id_key UNIQUE (ccpi_project_id),
+  CONSTRAINT lead_dedupe_key_key UNIQUE (dedupe_key),
+  CONSTRAINT lead_public_lead_id_key UNIQUE (public_lead_id),
+  CONSTRAINT lead_identity_check CHECK (
+       (source = 'cc'     AND ccpi_project_id IS NOT NULL)
+    OR (source = 'public' AND dedupe_key IS NOT NULL AND public_lead_id IS NOT NULL)
+  )
 );
 
 -- =====================================================================================
@@ -96,7 +107,7 @@ CREATE TABLE IF NOT EXISTS lead (
 -- States the engine accepts, per source. A project in a state with no enabled row is excluded (F3).
 CREATE TABLE IF NOT EXISTS territory_state (
   state_code CHAR(2) NOT NULL,                                        -- two-letter code, as in project.address[0].StateProvince
-  source     TEXT    NOT NULL CHECK (source IN ('cc', 'public')),     -- same values as payload.source
+  source     TEXT    NOT NULL CHECK (source IN ('cc', 'public', 'cc,public')), -- payload.source values, or 'cc,public' for both
   enabled    BOOLEAN NOT NULL DEFAULT false,
   PRIMARY KEY (state_code, source)
 );
@@ -113,14 +124,17 @@ CREATE TABLE IF NOT EXISTS office_location (
   active      BOOLEAN          NOT NULL DEFAULT true
 );
 
--- Approved free public source types (F1, F2). Not used by the rules yet.
+-- Approved free public source types (F1, F2), by state: PDF "Free public sources to collect from". Reference data.
+-- state_code: two-letter code, or 'US' for a type that is not tied to one state.
 CREATE TABLE IF NOT EXISTS public_source_type (
   id                INTEGER PRIMARY KEY,                              -- random number
-  source_type       TEXT    NOT NULL UNIQUE,
-  examples          TEXT,                                             -- Phase 1 examples
+  source_type       TEXT    NOT NULL,
+  state_code        CHAR(2) NOT NULL,                                 -- MO, AR, TN, TX or US
+  examples          TEXT,                                             -- Phase 1 examples for this state
   collection_method TEXT,                                             -- how to collect
   reveals           TEXT,                                             -- what it reveals
-  enabled           BOOLEAN NOT NULL DEFAULT false
+  enabled           BOOLEAN NOT NULL DEFAULT false,                   -- true when the engine collects this type for the state
+  CONSTRAINT public_source_type_key UNIQUE (source_type, state_code)
 );
 
 -- Every number and list the rules use (PDF "Settings VCC controls"). Admins change values here, not in code.
@@ -259,7 +273,7 @@ CREATE TABLE IF NOT EXISTS rule_evaluation (
   id                    INTEGER     PRIMARY KEY,                    -- random number assigned by the app
   lead_id               INTEGER     REFERENCES lead (id),           -- null when no lead row exists (e.g. excluded at F3)
   payload_id            INTEGER     NOT NULL REFERENCES payload (id), -- the stored ConstructConnect JSON the rules read
-  ccpi_project_id       INTEGER     NOT NULL,
+  ccpi_project_id       INTEGER,                                    -- null for a project that only has public sources (see lead.public_lead_id)
   source                TEXT        NOT NULL CHECK (source IN ('cc', 'public')),
   transmission_id       TEXT,                                       -- batch run that produced the payload
   trigger               TEXT        NOT NULL CHECK (trigger IN ('new', 'recheck', 'manual')),
@@ -322,3 +336,97 @@ CREATE TABLE IF NOT EXISTS rule_evaluation_detail (
 );
 
 CREATE INDEX IF NOT EXISTS rule_evaluation_detail_evaluation_idx ON rule_evaluation_detail (evaluation_id, execution_order);
+
+-- =====================================================================================
+-- Public sources (batch-read-payload). Data: db/public_sources_data.sql.
+-- The batch reads territory_state: 'cc' calls ConstructConnect, 'public' runs the public sources below,
+-- 'cc,public' does both (ConstructConnect first). A public source runs when its state is enabled for public;
+-- state_code 'US' sources run once when any state is enabled for public.
+-- =====================================================================================
+
+CREATE TABLE IF NOT EXISTS public_source (
+  id              INTEGER     PRIMARY KEY,                            -- random number
+  name            TEXT        NOT NULL UNIQUE,
+  source_type     TEXT        NOT NULL,                               -- public_source_type.source_type
+  state_code      CHAR(2)     NOT NULL,                               -- MO, AR, TN, TX or US (national)
+  area            TEXT,
+  kind            TEXT        NOT NULL CHECK (kind IN ('arcgis', 'socrata', 'legistar', 'edgar', 'rss', 'page_check', 'agent')),
+  method          TEXT,                                               -- api, rss or page_check
+  url             TEXT,
+  quality         TEXT        NOT NULL CHECK (quality IN ('record', 'news', 'social')),  -- merge rank M6: record (owner, city, permit) > news > social
+  config          JSONB       NOT NULL,                               -- collector settings: field mapping, link pattern, keywords, ...
+  enabled         BOOLEAN     NOT NULL DEFAULT false,
+  disabled_reason TEXT
+);
+
+-- Health of each source: consecutive failures drive the admin alert (2 in a row).
+CREATE TABLE IF NOT EXISTS source_state (
+  source_id            INTEGER     PRIMARY KEY REFERENCES public_source (id),
+  last_success         TIMESTAMPTZ,
+  consecutive_failures INTEGER     NOT NULL DEFAULT 0,
+  last_error           TEXT
+);
+
+-- One row per source per run.
+CREATE TABLE IF NOT EXISTS source_run (
+  id               INTEGER     PRIMARY KEY,                           -- random number
+  run_id           TEXT        NOT NULL,                              -- the batch's transmission id
+  source_id        INTEGER     NOT NULL REFERENCES public_source (id),
+  run_time         TIMESTAMPTZ NOT NULL,
+  status           TEXT        NOT NULL CHECK (status IN ('ok', 'failed')),
+  items_found      INTEGER     NOT NULL,
+  items_unchanged  INTEGER     NOT NULL,
+  items_kept       INTEGER     NOT NULL,
+  items_skipped    INTEGER     NOT NULL,
+  failures         JSONB       NOT NULL,                              -- list of failure messages
+  llm_tokens_in    INTEGER     NOT NULL,
+  llm_tokens_out   INTEGER     NOT NULL,
+  duration_ms      INTEGER     NOT NULL
+);
+CREATE INDEX IF NOT EXISTS source_run_source_idx ON source_run (source_id, run_time);
+
+-- Change check: a record whose hash is unchanged since the last successful run is not sent to Claude again.
+CREATE TABLE IF NOT EXISTS raw_item (
+  source_id      INTEGER     NOT NULL REFERENCES public_source (id),
+  source_item_id TEXT        NOT NULL,
+  content_hash   TEXT        NOT NULL,
+  fetched_at     TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (source_id, source_item_id)
+);
+
+-- Every record dropped before Claude, with the reason.
+CREATE TABLE IF NOT EXISTS skipped_item (
+  id             BIGSERIAL   PRIMARY KEY,
+  source_id      INTEGER     NOT NULL REFERENCES public_source (id),
+  source_item_id TEXT        NOT NULL,
+  reason         TEXT        NOT NULL,
+  title          TEXT,
+  run_id         TEXT        NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS source_alert (
+  id                   INTEGER     PRIMARY KEY,                       -- random number
+  source_id            INTEGER     NOT NULL REFERENCES public_source (id),
+  created_at           TIMESTAMPTZ NOT NULL,
+  consecutive_failures INTEGER     NOT NULL,
+  message              TEXT        NOT NULL
+);
+
+-- How a lead was updated by a later payload (merge rule M6: ConstructConnect wins, public sources fill gaps).
+--   write      the stored value was replaced (old_value -> new_value)
+--   alternate  the incoming value was not written; kept here for review
+--   conflict   a public value disagrees with a stored ConstructConnect value ("Public source disagrees with ConstructConnect")
+CREATE TABLE IF NOT EXISTS lead_field_change (
+  id            BIGSERIAL   PRIMARY KEY,
+  lead_id       INTEGER     NOT NULL REFERENCES lead (id),
+  field         TEXT        NOT NULL,
+  kind          TEXT        NOT NULL CHECK (kind IN ('write', 'alternate', 'conflict')),
+  old_value     JSONB,
+  new_value     JSONB,
+  source        TEXT        NOT NULL CHECK (source IN ('cc', 'public')),   -- source of the incoming value
+  public_source TEXT,                                                      -- public_source.name, null for ConstructConnect
+  payload_id    INTEGER     REFERENCES payload (id),
+  changed_at    TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lead_field_change_lead_idx ON lead_field_change (lead_id, changed_at);

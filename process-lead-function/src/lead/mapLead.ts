@@ -26,19 +26,18 @@ function dateOnly(v: unknown): string | null {
 }
 
 export interface LeadMapping {
-  lead: Omit<Lead, 'id' | 'creationDate' | 'lastUpdateDate' | PushColumns | 'nearestOffice'>;
+  /** Identity columns (source, dedupeKey, publicLeadId) and merge provenance (fieldSources) are set by processLead. */
+  lead: Omit<Lead, 'id' | 'creationDate' | 'lastUpdateDate' | PushColumns | 'nearestOffice' | 'source' | 'dedupeKey' | 'publicLeadId' | 'fieldSources' | 'sourceHashes'>;
   /** Fields that were present but could not be converted (logged by the caller). */
   invalidFields: string[];
 }
 
 /**
- * Converts one CcpiProject from the /ProjectLeads response into lead columns.
- * The project must have a numeric ccpiProjectId (checked by the batch before sending).
+ * Converts one CcpiProject into lead columns. ccpiProjectId is null for a project that only has public sources.
  */
 export function mapLead(project: CcpiProject, payloadId: number): LeadMapping {
   const p = project as Raw;
   const ccpiProjectId = num(p.ccpiProjectId);
-  if (ccpiProjectId === null) throw new Error('Project has no ccpiProjectId');
 
   const address = (arr(p.address)?.[0] ?? {}) as Raw;
   const location = (p.location ?? {}) as Raw;

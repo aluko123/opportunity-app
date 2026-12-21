@@ -7,10 +7,12 @@
 -- description = the rule in business words (spreadsheet text); criteria = the Jexl expression the engine runs.
 
 -- territory_state (F3): states accepted per source.
+-- source: 'cc' = ConstructConnect only, 'public' = public sources only, 'cc,public' = both (ConstructConnect first).
+-- A state that is not enabled is never called. A rule uses the row that matches the item's own source.
 INSERT INTO territory_state (state_code, source, enabled) VALUES
-  ('MO', 'cc', true),
-  ('AR', 'cc', true),
-  ('TN', 'cc', true),
+  ('MO', 'cc,public', true),
+  ('AR', 'cc,public', true),
+  ('TN', 'cc,public', true),
   ('TX', 'public', false),
   ('GA', 'public', false),
   ('FL', 'public', false),
@@ -53,6 +55,7 @@ INSERT INTO rule_setting (setting_key, version, value, value_type, description, 
   ('distance_band_3', 1, '750'::jsonb, 'number', 'S2: third distance band upper bound, miles.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('freshness_days', 1, '30'::jsonb, 'number', 'S1 / S3: facts older than this need a recheck; first recency band, days.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('recency_band_2', 1, '90'::jsonb, 'number', 'S3: second recency band upper bound, days.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
+  ('prefilter_excluded_patterns', 1, '["single[- ]family", "\\bsfr\\b", "\\bduplex\\b", "residential - (new|addition|rehab)", "highway", "\\bbridge\\b", "pipeline", "sewer", "water main", "utilit", "\\bmaintenance contract", "^building residential - (addition|rehab)", "\\b(plumbing|electrical|mechanical|roofing|irrigation|fence|sign|foundation repair|tree removal|swimming pool|solar)\\b.*\\bpermit\\b", "^(commercial )?(plumbing|electrical|mechanical|roofing|irrigation|fence|sign)\\b", "^residential\\b", "urban forestry"]'::jsonb, 'list', 'NEW public sources: regular expressions matched (case-insensitive) against a record''s permit type and title before Claude is called. Extends excluded_work_types, which holds the business wording; patterns catch the permit-system wording.', true, 'seed: public source prototype settings (2026-12-19)'),
   ('excluded_project_statuses', 1, '["Canceled", "Completed"]'::jsonb, 'list', 'NEW F3: project statuses that are dropped (was literal text in the rule).', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('design_stages', 1, '["Design"]'::jsonb, 'list', 'NEW S2: project.stage values meaning design is underway. Confirm against ConstructConnect stage values.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('entitlement_stages', 1, '["Entitlement"]'::jsonb, 'list', 'NEW S2: project.stage values meaning entitlement. Confirm against ConstructConnect stage values.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),

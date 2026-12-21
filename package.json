@@ -19,8 +19,9 @@
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
     "mock-api": "npm run mock-api -w local-runner",
-    "local": "npm run local -w local-runner",
-    "local:pg": "npm run local:pg -w local-runner"
+    "local": "npm run local -w local-runner --",
+    "local:pg": "npm run local:pg -w local-runner --",
+    "check:claude": "npm run check:claude -w batch-read-payload --"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

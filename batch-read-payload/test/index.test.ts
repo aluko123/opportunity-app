@@ -100,6 +100,14 @@ describe('config profiles', () => {
     expect(loadConfig({ APP_PROFILE, ...real })).toMatchObject({ queueMode: 'servicebus', serviceBusNamespace: 'sbns-oie-dev', serviceBusQueue: 'sbq-project-leads' });
   });
 
+  it('public sites: in-memory uses the fixture files, local PostgreSQL reads the real sites', () => {
+    const pg = { APP_PROFILE: 'local', LOCAL_DB: 'postgres', LOCAL_DATABASE_URL: 'postgres://u@localhost:5432/app' };
+    expect(loadConfig({ APP_PROFILE: 'local' }).publicSources.mode).toBe('fixture');
+    expect(() => loadConfig({ APP_PROFILE: 'local', PUBLIC_SOURCES_MODE: 'live' })).toThrow(/in-memory database uses the fixture files/);
+    expect(loadConfig(pg).publicSources.mode).toBe('live');
+    expect(loadConfig({ ...pg, PUBLIC_SOURCES_MODE: 'fixture' }).publicSources.mode).toBe('fixture');
+    expect(loadConfig({ APP_PROFILE: 'dev', ...real }).publicSources.mode).toBe('live');
+  });
   it('local refuses the real API', () => {
     expect(() => loadConfig({ APP_PROFILE: 'local', CC_BASE_URL: 'https://api.io.constructconnect.com/ccpi/v2' })).toThrow(/not localhost/);
   });

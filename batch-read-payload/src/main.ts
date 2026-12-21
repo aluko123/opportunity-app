@@ -4,8 +4,11 @@
 // The local profile runs from local-runner instead: `npm run local` in opportunity-app.
 import { createDataSource, createLogger, createTransmissionId, methodLogger, type Publisher } from '@opportunity-app/shared';
 import type { DataSource } from 'typeorm';
+import { envFromArgs } from './cli.js';
 import { loadConfig, redactConfig } from './config.js';
 import { runJob } from './job.js';
+import { createPublicDeps } from './public/deps.js';
+import { EnvSecretProvider } from './public/secrets.js';
 import { ServiceBusPublisher } from './messaging/serviceBusPublisher.js';
 
 const transmissionId = createTransmissionId();
@@ -16,18 +19,19 @@ async function main(): Promise<number> {
   let ds: DataSource | undefined;
   let publisher: Publisher | undefined;
   try {
-    const cfg = loadConfig();
+    const cfg = loadConfig(envFromArgs(process.argv.slice(2)));
     if (cfg.profile === 'local') {
       throw new Error('APP_PROFILE=local runs through local-runner (mock API, in-memory DB and queue): run `npm run local` in opportunity-app');
     }
     log.info(
       { ccBaseUrl: cfg.baseUrl, db: cfg.dbMode, queue: cfg.queueMode },
-      'Starting batch: one run reads ConstructConnect ProjectLeads, stores the pages and publishes one message per project',
+      'Starting batch: one run reads ConstructConnect and the public sources of the enabled states, stores the payloads and publishes one message per project',
     );
     log.debug({ config: redactConfig(cfg) }, 'Configuration loaded');
     ds = await createDataSource(cfg, rootLog);
     publisher = await ServiceBusPublisher.create(cfg.serviceBusNamespace!, cfg.serviceBusQueue, rootLog);
-    const result = await runJob(cfg, ds, publisher, rootLog, transmissionId);
+    const secrets = new EnvSecretProvider();
+    const result = await runJob(cfg, ds, publisher, rootLog, transmissionId, { publicDeps: () => createPublicDeps(cfg, secrets, rootLog) });
     if (result.exitCode === 0) log.info('Done: batch completed successfully');
     else log.error('Done with errors: some payloads were not fully published, exiting with code 1');
     return result.exitCode;

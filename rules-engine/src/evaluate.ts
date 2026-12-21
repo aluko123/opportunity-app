@@ -1,4 +1,4 @@
-import { methodLogger, type CcpiProject, type Logger, type RuleAction, type RuleKind, type RuleOutcome } from '@opportunity-app/shared';
+import { methodLogger, territoryCovers, type CcpiProject, type Logger, type RuleAction, type RuleKind, type RuleOutcome } from '@opportunity-app/shared';
 import type { CompiledExpression } from './expressions.js';
 import { ENGINE_FACTS, type FactContext, type FactOverrides } from './facts.js';
 import type { CompiledQualificationRule, RuleSet } from './ruleSet.js';
@@ -80,7 +80,8 @@ export function evaluateProject(ruleSet: RuleSet, input: EvaluationInput, baseLo
   const started = Date.now();
   const now = input.now ?? new Date();
   const settings = Object.fromEntries(Object.entries(ruleSet.settings).map(([k, s]) => [k, s.value]));
-  const enabledStates = ruleSet.territoryStates.filter((s) => s.enabled && s.source === input.source).map((s) => s.stateCode.trim());
+  // A project is judged by its own source: a 'cc,public' row enables the state for both, a 'cc' row only for ConstructConnect.
+  const enabledStates = ruleSet.territoryStates.filter((s) => s.enabled && territoryCovers(s.source, input.source)).map((s) => s.stateCode.trim());
   const ref = { enabled_states: enabledStates };
   const derived: Record<string, unknown> = {};
   const scores: Record<string, number> = {};

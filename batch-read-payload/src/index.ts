@@ -1,7 +1,15 @@
 export { runBatch, type BatchResult } from './batch.js';
 export { ConstructConnectClient } from './ccClient.js';
 export { loadConfig, redactConfig, REAL_CC_BASE_URL, MOCK_CC_BASE_URL, type Config } from './config.js';
-export { runJob, type JobResult } from './job.js';
+export { envFromArgs } from './cli.js';
+export { runJob, type JobResult, type RunJobOptions } from './job.js';
+export { loadTerritory, type Territory } from './territory.js';
+export { createPublicDeps, type PublicDeps, type DepsOverrides } from './public/deps.js';
+export { runPublicSources, type PublicRunResult, type SourceSummary } from './public/runPublic.js';
+export { EnvSecretProvider, type SecretProvider } from './public/secrets.js';
+export { FakeLlmClient, fakeProjectFor } from './llm/fake.js';
+export type { ContentBlock, ConverseRequest, ConverseResponse, LlmClient } from './llm/types.js';
+export { collectWithAgent, type AgentRuntime } from './public/agent/agent.js';
 export { ServiceBusPublisher } from './messaging/serviceBusPublisher.js';
 export { PayloadRepository } from './payloadRepository.js';
 export { publishPayloads, publishStatus, type PayloadPublishResult, type PublishResult } from './publish.js';

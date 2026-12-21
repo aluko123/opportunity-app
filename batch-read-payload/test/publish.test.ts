@@ -1,8 +1,10 @@
 import {
   InMemoryQueue,
+  projectHash,
   LeadEntity,
   createDataSource,
   createLogger,
+  leadKey,
   type CcpiProject,
   type OutgoingMessage,
   type Publisher,
@@ -33,8 +35,8 @@ async function setup() {
   const payloads = new PayloadRepository(ds, log);
   const leads = ds.getRepository(LeadEntity);
   /** Inserts a lead row directly, as processLead would. */
-  const addLead = (ccpiProjectId: number) =>
-    leads.insert({ id: ccpiProjectId, ccpiProjectId, status: 'New', creationDate: new Date(), lastUpdateDate: new Date() });
+  const addLead = (ccpiProjectId: number, status = 'New') =>
+    leads.insert({ id: ccpiProjectId, ccpiProjectId, source: 'cc', status, creationDate: new Date(), lastUpdateDate: new Date() } as never);
   return { ds, payloads, addLead };
 }
 
@@ -53,7 +55,7 @@ describe('publishPayloads', () => {
     const id = await payloads.insert(page([0, 1, 2, 3].map(project)), 'cc', new Date());
     const pub = new RecordingPublisher();
     const r = await publishPayloads(cfg, ds, payloads, pub, log, 'tx-1');
-    expect(r.payloads).toEqual([{ payloadId: id, status: 'Published', sent: 4, skippedExisting: 0, skippedNoId: 0, failed: 0 }]);
+    expect(r.payloads).toEqual([{ payloadId: id, status: 'Published', sent: 4, skippedFinal: 0, skippedUnchanged: 0, skippedNoId: 0, failed: 0 }]);
     expect(pub.sent.map((m) => m.messageId)).toEqual([0, 1, 2, 3].map((i) => `${id}-${333_000 + i}`));
     expect(pub.sent[0]!.body).toEqual({ payloadId: id, project: project(0), transmissionId: 'tx-1' });
     const [row] = await payloads.findAll();
@@ -61,18 +63,78 @@ describe('publishPayloads', () => {
     expect(row!.lastUpdateDate.getTime()).toBeGreaterThanOrEqual(row!.creationDate.getTime());
   });
 
-  it('skips existing leads and projects without ccpiProjectId; all-skipped is Published', async () => {
+  it('sends an existing lead too (processLead updates it); skips a lead in a final status and a project without ccpiProjectId', async () => {
+    const { ds, payloads, addLead } = await setup();
+    await addLead(333_000); // existing, still open: updated by processLead
+    await addLead(333_001, 'Won'); // final: never updated, so nothing is sent
+    await addLead(333_002, 'Ignored');
+    const noId = { ...project(5), ccpiProjectId: null };
+    await payloads.insert(page([project(0), project(1), project(2), noId]), 'cc', new Date());
+    const pub = new RecordingPublisher();
+    const r = await publishPayloads(cfg, ds, payloads, pub, log);
+    expect(r.payloads[0]).toMatchObject({ status: 'Published', sent: 1, skippedFinal: 2, skippedNoId: 1, failed: 0 });
+    expect(pub.sent.map((m) => m.body.project.ccpiProjectId)).toEqual([333_000]);
+  });
+
+  it('a payload where every project is skipped is Published', async () => {
+    const { ds, payloads, addLead } = await setup();
+    await addLead(333_000, 'Lost');
+    await payloads.insert(page([project(0), { ...project(1), ccpiProjectId: null }]), 'cc', new Date());
+    const r = await publishPayloads(cfg, ds, payloads, new RecordingPublisher(), log);
+    expect(r.payloads[0]).toMatchObject({ status: 'Published', sent: 0, skippedFinal: 1, skippedNoId: 1 });
+  });
+
+  describe('public payloads', () => {
+    const META = { id: 7, name: 'nashville_building_permits_issued', kind: 'arcgis', stateCode: 'TN', quality: 'record' as const };
+    const permit = (n: number, extra: Partial<CcpiProject> = {}): CcpiProject => ({
+      ccpiProjectId: null, title: `New warehouse ${n}`, address: [{ AddressLine1: `${n} Main St`, City: 'Nashville', StateProvince: 'TN' }], ...extra,
+    });
+    const keyOf = (n: number) => leadKey({ street: `${n} Main St`, city: 'Nashville', state: 'TN', title: `New warehouse ${n}` })!;
+
+    it('identifies a project by its address and title: message id <payloadId>-<publicLeadId>, with the source it came from', async () => {
+      const { ds, payloads } = await setup();
+      const id = await payloads.insert({ ...page([permit(1), permit(2)]), publicSource: META }, 'public', new Date());
+      const pub = new RecordingPublisher();
+      const r = await publishPayloads(cfg, ds, payloads, pub, log, 'tx-9');
+      expect(r.payloads[0]).toMatchObject({ status: 'Published', sent: 2, skippedFinal: 0, skippedNoId: 0 });
+      expect(pub.sent.map((m) => m.messageId)).toEqual([`${id}-${keyOf(1).publicLeadId}`, `${id}-${keyOf(2).publicLeadId}`]);
+      expect(pub.sent[0]!.body).toMatchObject({ payloadId: id, transmissionId: 'tx-9', publicSource: META });
+    });
+
+    it('a public project with no ccpiProjectId is not "missing an id"; one with no title is skipped', async () => {
+      const { ds, payloads } = await setup();
+      await payloads.insert({ ...page([permit(1), { ccpiProjectId: null, title: '', address: [] }]), publicSource: META }, 'public', new Date());
+      const pub = new RecordingPublisher();
+      const r = await publishPayloads(cfg, ds, payloads, pub, log);
+      expect(r.payloads[0]).toMatchObject({ sent: 1, skippedNoId: 1 });
+    });
+
+    it('skips a public lead in a final status, finding it by its key', async () => {
+      const { ds, payloads } = await setup();
+      const key = keyOf(1);
+      await ds.getRepository(LeadEntity).insert({
+        id: 5, source: 'public', ccpiProjectId: null, dedupeKey: key.dedupeKey, publicLeadId: key.publicLeadId, status: 'Rejected', creationDate: new Date(), lastUpdateDate: new Date(),
+      } as never);
+      await payloads.insert({ ...page([permit(1), permit(2)]), publicSource: META }, 'public', new Date());
+      const pub = new RecordingPublisher();
+      const r = await publishPayloads(cfg, ds, payloads, pub, log);
+      expect(r.payloads[0]).toMatchObject({ sent: 1, skippedFinal: 1 });
+    });
+  });
+
+  it('skips a CC project whose stored hash matches, sends a changed one and one with no stored hash', async () => {
     const { ds, payloads, addLead } = await setup();
     await addLead(333_000);
     await addLead(333_001);
-    const noId = { ...project(5), ccpiProjectId: null };
-    await payloads.insert(page([project(0), project(1), noId]), 'cc', new Date());
+    await addLead(333_002);
+    const leads = ds.getRepository(LeadEntity);
+    await leads.update({ id: 333_000 }, { sourceHashes: { cc: projectHash(project(0)) } } as never);
+    await leads.update({ id: 333_001 }, { sourceHashes: { cc: projectHash({ ...project(1), title: 'old' }) } } as never);
+    await payloads.insert(page([0, 1, 2].map(project)), 'cc', new Date());
     const pub = new RecordingPublisher();
     const r = await publishPayloads(cfg, ds, payloads, pub, log);
-    expect(r.payloads[0]).toMatchObject({ status: 'Published', sent: 0, skippedExisting: 2, skippedNoId: 1, failed: 0 });
-    expect(pub.sent).toHaveLength(0);
+    expect(r.payloads[0]).toMatchObject({ status: 'Published', sent: 2, skippedUnchanged: 1 });
   });
-
   it('marks an empty page Published', async () => {
     const { ds, payloads } = await setup();
     await payloads.insert(page([]), 'cc', new Date());

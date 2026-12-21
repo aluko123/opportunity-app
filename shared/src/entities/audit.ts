@@ -7,7 +7,7 @@ export interface RuleEvaluation {
   id: number;
   leadId: number | null;
   payloadId: number;
-  ccpiProjectId: number;
+  ccpiProjectId: number | null;
   source: 'cc' | 'public';
   transmissionId: string | null;
   trigger: 'new' | 'recheck' | 'manual';

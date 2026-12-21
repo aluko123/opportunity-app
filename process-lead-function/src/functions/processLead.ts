@@ -37,13 +37,16 @@ export async function processLeadHandler(message: unknown, context: InvocationCo
     throw err;
   }
   const msgLog = body.transmissionId ? baseLog.child({ transmissionId: body.transmissionId }) : baseLog;
-  log.debug({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId }, 'Message received: processing lead');
+  log.debug({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId ?? null, source: body.publicSource ? 'public' : 'cc' }, 'Message received: processing lead');
   try {
     const result = await processLead(await getDataSource(), body, msgLog, { ruleCacheMs: Number(process.env.RULES_CACHE_SECONDS ?? 300) * 1000 });
-    log.info({ payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId, outcome: result.outcome, status: result.outcome === 'created' ? result.status : undefined }, 'Message completed');
+    log.info(
+      { payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId ?? null, outcome: result.outcome, leadId: result.leadId, status: 'status' in result ? result.status : undefined },
+      'Message completed',
+    );
   } catch (err) {
     log.error(
-      { payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId, err: err instanceof Error ? err.message : String(err) },
+      { payloadId: body.payloadId, ccpiProjectId: body.project.ccpiProjectId ?? null, err: err instanceof Error ? err.message : String(err) },
       'Message failed: Service Bus will redeliver it, then dead-letter after the max delivery count',
     );
     throw err;

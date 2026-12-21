@@ -1,0 +1,1097 @@
+openapi: 3.0.3
+info:
+  version: '1.0'
+  title: ConstructConnect - Project Intelligence V2 API
+  description: >-
+    The Project Intelligence V2 API provides a single, consolidated entry
+    point into ConstructConnect Project Intelligence (CCPI) construction
+    project leads, company leads, and project/company detail lookups.
+    Project lead responses use native CCPI identifiers only; CMD Insight
+    identifiers (`insightProjectId`, `insightUrl`) are omitted, since V2
+    consumers were never CMD Insight customers. Consumers migrating from the
+    Insight/BPM API and requiring Insight-compatible fields should use the
+    Project Intelligence (Insight Migration) API instead.
+
+
+    **Authentication:**
+
+    - Pass your API key as a `x-api-key` query parameter (e.g. ?x-api-key=YOUR_API_KEY).
+
+
+    **Response formats:**
+
+    - Responses default to `application/json`. Request `application/xml` or
+      `text/csv` via the `Accept` header.
+
+
+    Should you have any questions, please contact API Support at
+    APISupport@constructconnect.com. Contact API Support to request access
+    credentials.
+  contact:
+    email: APISupport@constructconnect.com
+servers:
+  - url: https://api.io.constructconnect.com/ccpi/v2
+    description: Public Apigee proxy
+tags:
+  - name: Project Leads
+    description: Filtered project lead search and lookup by ID.
+  - name: Company Leads
+    description: Filtered company lead search.
+  - name: Detail Lookups
+    description: Single project / company detail lookups.
+paths:
+  /ProjectLeads:
+    post:
+      tags:
+        - Project Leads
+      summary: Return a filtered listing of project leads the user is subscribed to
+      operationId: getProjectLeads
+      description: >-
+        Returns a paginated, filtered listing of project leads. Expandable
+        sub-sections (`projectRoles`, `projectDocuments`, etc.) are omitted
+        unless explicitly requested via `$expand`.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyQuery'
+        - $ref: '#/components/parameters/AcceptHeader'
+      requestBody:
+        required: false
+        description: Criteria used to filter, page, and expand the project lead listing.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectLeadsQueryCriteria'
+            examples:
+              basic:
+                summary: Basic filter by state and city
+                value:
+                  page_number: 1
+                  page_size: 25
+                  sortDir: desc
+                  $expand:
+                    - projectRoles
+                    - projectDocuments
+                  filters:
+                    stateAbbr: NJ
+                    city: Ledgewood
+              geoOwnershipContract:
+                summary: Geo-radius filter with ownership and contract type
+                value:
+                  page_number: 1
+                  page_size: 25
+                  sortDir: desc
+                  updatedAfter: "2025-01-01"
+                  filters:
+                    latitude: 41.8827
+                    longitude: -87.6233
+                    radiusMiles: 50
+                    ownership: Private
+                    contractType: Open GC Bidding
+                    projectValueMin: 1000000
+                    projectValueMax: 50000000
+                    hasDocuments: true
+      responses:
+        '200':
+          description: Filtered search result for project leads.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectLeadsResponse'
+              example:
+                totalRowCount: 1287
+                rowsReturned: 1
+                results:
+                  - projectId: 7085426
+                    ccpiProjectId: 333444
+                    title: New Elementary School
+                    projectValue: 25000000
+                    projectStatus: Post-Bid
+                    squareFootage: 7500
+                    documentCount: 60
+                    addendaCount: 2
+                    projectUrl: https://app.constructconnect.com/project/333444/p?sourceType=3
+                    projectUpdates: https://api.io.constructconnect.com/ccpi/v2/cj/projects/333444/updates
+                    materialDemand: https://api.io.constructconnect.com/v2/materialDemand?crmProjectId=333444
+                    ownership: Private
+                    contractType: Pre-Qual/Invited GC
+                    listDate: '2025-08-27T00:00:00Z'
+                    stage: Bidding
+                    singleTradeClassification: General Building
+                    details:
+                      - Type: Scope
+                        Details: New three-story elementary school with parking.
+                      - Type: Notes
+                        Details: LEED Silver target.
+                    categories:
+                      - Name: Educational
+                        Rank: 1
+                      - Name: Site Work
+                        Rank: 2
+                    leedCertificationIntent: Silver
+                    documentAcqAvailabilityName: Available
+                    documentAcqAvailabilityId: 2
+                    csiCodes: '000000 Assemblies, 010000 Earthwork'
+                    commenceDate: '2025-09-01'
+                    completionDate: '2026-12-15'
+                    floorsAboveGround: 3
+                    floorsBelowGround: 1
+                    parkingSpaces: 120
+                    units: 0
+                    address:
+                      - AddressLine1: 10 Main St
+                        City: Ledgewood
+                        StateProvince: NJ
+                        PostalCode: '07852'
+                    location:
+                      latitude: 40.88382
+                      longitude: -74.655214
+            application/xml:
+              schema:
+                type: string
+                description: XML representation of the response when Accept is application/xml.
+            text/csv:
+              schema:
+                type: string
+                description: CSV representation of the response when Accept is text/csv.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /ProjectLeads/ByIds:
+    post:
+      tags:
+        - Project Leads
+      summary: Return project leads for a specific set of project IDs
+      operationId: getProjectLeadsByIds
+      description: >-
+        Returns project leads for an explicit set of IDs. Provide one or more of
+        `ccpiProjectIds` or `projectIds`. Pagination is derived from the number
+        of IDs supplied. Responses use the same shape as `POST /ProjectLeads`.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyQuery'
+        - $ref: '#/components/parameters/AcceptHeader'
+      requestBody:
+        required: true
+        description: The set of project IDs to retrieve, optionally with expandable sections.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectLeadsByIdsRequest'
+            example:
+              ccpiProjectIds: [333444, 333445]
+              $expand:
+                - projectRoles
+      responses:
+        '200':
+          description: Project leads for the requested IDs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectLeadsResponse'
+              example:
+                totalRowCount: 2
+                rowsReturned: 2
+                results:
+                  - projectId: 7085426
+                    ccpiProjectId: 333444
+                    title: New Elementary School
+                    projectValue: 25000000
+                    projectStatus: Post-Bid
+                    squareFootage: 7500
+                    documentCount: 60
+                    addendaCount: 2
+                    projectUrl: https://app.constructconnect.com/project/333444/p?sourceType=3
+                    projectUpdates: https://api.io.constructconnect.com/ccpi/v2/cj/projects/333444/updates
+                    materialDemand: https://api.io.constructconnect.com/v2/materialDemand?crmProjectId=333444
+                    ownership: Private
+                    contractType: Pre-Qual/Invited GC
+                    listDate: '2025-08-27T00:00:00Z'
+                    stage: Bidding
+                    singleTradeClassification: General Building
+                    details:
+                      - Type: Scope
+                        Details: New three-story elementary school with parking.
+                    categories:
+                      - Name: Educational
+                        Rank: 1
+                    leedCertificationIntent: Silver
+                    documentAcqAvailabilityName: Available
+                    documentAcqAvailabilityId: 2
+                    csiCodes: '000000 Assemblies, 010000 Earthwork'
+                    commenceDate: '2025-09-01'
+                    completionDate: '2026-12-15'
+                    floorsAboveGround: 3
+                    floorsBelowGround: 1
+                    parkingSpaces: 120
+                    units: 0
+                    address:
+                      - AddressLine1: 10 Main St
+                        City: Ledgewood
+                        StateProvince: NJ
+                        PostalCode: '07852'
+                    location:
+                      latitude: 40.88382
+                      longitude: -74.655214
+                  - projectId: 7085427
+                    ccpiProjectId: 333445
+                    title: Community Recreation Center
+                    projectValue: 8500000
+                    projectStatus: Pre-Bid
+                    squareFootage: 4200
+                    documentCount: 12
+                    addendaCount: 0
+                    projectUrl: https://app.constructconnect.com/project/333445/p?sourceType=3
+                    projectUpdates: https://api.io.constructconnect.com/ccpi/v2/cj/projects/333445/updates
+                    materialDemand: https://api.io.constructconnect.com/v2/materialDemand?crmProjectId=333445
+                    ownership: Public - City
+                    contractType: Open GC Bidding
+                    listDate: '2025-07-15T00:00:00Z'
+                    stage: Pre-Bid
+                    singleTradeClassification: General Building
+                    details:
+                      - Type: Scope
+                        Details: Single-story recreation center with gymnasium and community rooms.
+                    categories:
+                      - Name: Recreational
+                        Rank: 1
+                    leedCertificationIntent: null
+                    documentAcqAvailabilityName: Available
+                    documentAcqAvailabilityId: 2
+                    csiCodes: '000000 Assemblies'
+                    commenceDate: '2026-03-01'
+                    completionDate: '2027-06-30'
+                    floorsAboveGround: 1
+                    floorsBelowGround: 0
+                    parkingSpaces: 80
+                    units: 0
+                    address:
+                      - AddressLine1: 500 Park Ave
+                        City: Aurora
+                        StateProvince: IL
+                        PostalCode: '60505'
+                    location:
+                      latitude: 41.7606
+                      longitude: -88.3201
+            application/xml:
+              schema:
+                type: string
+                description: XML representation of the response when Accept is application/xml.
+            text/csv:
+              schema:
+                type: string
+                description: CSV representation of the response when Accept is text/csv.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /CompanyLeads:
+    post:
+      tags:
+        - Company Leads
+      summary: Return a filtered listing of company leads the user is subscribed to
+      operationId: getCompanyLeads
+      description: >-
+        Returns a paginated, filtered listing of company leads. This endpoint
+        proxies the ConstructConnect Project Intelligence company search and
+        returns its payload unchanged.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyQuery'
+        - $ref: '#/components/parameters/AcceptHeader'
+      requestBody:
+        required: false
+        description: Criteria used to filter and page the company lead listing.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompanyLeadsQueryCriteria'
+            examples:
+              basic:
+                summary: Filter by company ID
+                value:
+                  sort: name
+                  sortDir: asc
+                  limit: 30
+                  offset: 0
+                  filters:
+                    companyId: 1578025
+                    searchText: ''
+              roleGroupRadius:
+                summary: Role group filter with geo-radius search
+                value:
+                  limit: 25
+                  offset: 0
+                  sort: distance
+                  sortDir: asc
+                  filters:
+                    roleGroup:
+                      - General Contractor
+                    location:
+                      locationType: Radius
+                      latitude: 41.8827
+                      longitude: -87.6233
+                      radius: 25
+                  $expand:
+                    - projectStats
+                    - roles
+      responses:
+        '200':
+          description: Filtered search result for company leads (Project Intelligence payload).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassthroughResponse'
+              example:
+                totalCount: 142
+                results:
+                  - companyId: 1578025
+                    name: Acme Construction LLC
+                    phone: '555-234-5678'
+                    city: Chicago
+                    state: IL
+                    roleGroup: General Contractor
+                    projectCount: 38
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /companyInfo:
+    get:
+      tags:
+        - Detail Lookups
+      summary: Return detailed information for a single company
+      operationId: getCompanyInfo
+      description: >-
+        Returns detailed information for a single company. This endpoint proxies
+        the ConstructConnect Project Intelligence company detail service and
+        returns its payload unchanged.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyQuery'
+        - name: companyId
+          in: query
+          required: true
+          description: Company identifier.
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Company detail (Project Intelligence payload).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassthroughResponse'
+              example:
+                companyId: 1578025
+                name: Acme Construction LLC
+                phone: '555-234-5678'
+                address: 123 Commerce Dr
+                city: Chicago
+                state: IL
+                postalCode: '60601'
+                roleGroup: General Contractor
+                roleType: Prime
+                projectCount: 38
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projectInfo:
+    get:
+      tags:
+        - Detail Lookups
+      summary: Return detailed information for a single project
+      operationId: getProjectInfo
+      description: >-
+        Returns detailed information for a single project. This endpoint proxies
+        the ConstructConnect Project Intelligence project detail service and
+        returns its payload unchanged.
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyQuery'
+        - name: projectId
+          in: query
+          required: true
+          description: Project identifier.
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: Project detail (Project Intelligence payload).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PassthroughResponse'
+              example:
+                projectId: 7085426
+                ccpiProjectId: 333444
+                title: New Elementary School
+                projectValue: 25000000
+                projectStatus: Post-Bid
+                squareFootage: 7500
+                ownership: Private
+                contractType: Pre-Qual/Invited GC
+                stage: Bidding
+                commenceDate: '2025-09-01'
+                completionDate: '2026-12-15'
+                address: 10 Main St
+                city: Ledgewood
+                state: NJ
+                postalCode: '07852'
+                latitude: 40.88382
+                longitude: -74.655214
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+components:
+  parameters:
+    ApiKeyQuery:
+      name: x-api-key
+      in: query
+      required: true
+      description: API key for authentication.
+      schema:
+        type: string
+    AcceptHeader:
+      name: Accept
+      in: header
+      required: false
+      description: Response format; application/json (default), application/xml, or text/csv.
+      schema:
+        type: string
+        enum:
+          - application/json
+          - application/xml
+          - text/csv
+        default: application/json
+  responses:
+    BadRequest:
+      description: BadRequest - validation of input parameters failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            name: BadRequest
+            message: 'BadRequest, validation of input parameters failed with errors.'
+    Unauthorized:
+      description: Unauthorized - missing or invalid API key.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            name: Unauthorized
+            message: 'Missing or invalid authentication credentials.'
+  schemas:
+    ProjectLeadsQueryCriteria:
+      type: object
+      description: >-
+        Criteria for filtering, paging, sorting, and expanding a project lead
+        search. Pagination accepts either page_number/page_size (default) or raw
+        limit/offset. Location and classification filters may be supplied at the
+        top level or nested under `filters`.
+      properties:
+        ccpiProjectIds:
+          type: array
+          description: CCPI project IDs to restrict the search to.
+          items:
+            type: integer
+            format: int32
+        projectIds:
+          type: array
+          description: iSqFt / legacy project IDs to restrict the search to.
+          items:
+            type: integer
+            format: int32
+        page_number:
+          type: integer
+          format: int32
+          description: One-based page number (default 1).
+          default: 1
+        page_size:
+          type: integer
+          format: int32
+          description: Number of items per page (default 25).
+          default: 25
+        limit:
+          type: integer
+          format: int32
+          description: Raw result limit (alternative to page_size).
+        offset:
+          type: integer
+          format: int32
+          description: Raw result offset (alternative to page_number).
+        sortDir:
+          type: string
+          description: Sort direction.
+          enum:
+            - asc
+            - desc
+          default: desc
+        $expand:
+          description: >-
+            Expandable sub-sections to include in each result. Accepts a single
+            string or an array of strings. Sections not listed are omitted.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                $ref: '#/components/schemas/ExpandSection'
+        fromTimestamp:
+          type: string
+          format: date
+          description: Lower bound for the project update window (default 1970-01-01).
+        toTimestamp:
+          type: string
+          format: date
+          description: Upper bound for the project update window.
+        updatedAfter:
+          type: string
+          format: date
+          description: Restricts results to projects updated on or after this date. Alias for fromTimestamp.
+        updatedBefore:
+          type: string
+          format: date
+          description: Restricts results to projects updated on or before this date. Alias for toTimestamp.
+        filters:
+          $ref: '#/components/schemas/ProjectLeadsFilters'
+    ProjectLeadsFilters:
+      type: object
+      description: >-
+        Location and classification filters. Each field may also be supplied at
+        the top level of the request body.
+      properties:
+        city:
+          type: string
+          description: City name filter.
+        stateAbbr:
+          type: string
+          description: Two-letter state/province abbreviation filter.
+        zipCode:
+          type: string
+          description: Postal code filter.
+        projectTypeName:
+          type: string
+          description: Project type name filter.
+        documentStatusName:
+          type: string
+          description: Document status name filter.
+        buildingUseName:
+          type: string
+          description: Building use name filter.
+        stateName:
+          type: string
+          description: Full state or province name filter. Resolved server-side; ignored if stateAbbr is also present.
+        countyName:
+          type: string
+          description: County name filter.
+        ownership:
+          type: string
+          description: Project ownership sector filter.
+          enum:
+            - Private
+            - "Public - State/Provincial"
+            - "Public - Federal"
+            - "Public - City"
+            - "Public - County"
+            - Public
+            - "Public Private Partnership (P3)"
+        contractType:
+          type: string
+          description: Contracting method filter.
+          enum:
+            - None Specified
+            - CM/CM-at-Risk to GC
+            - CM/CM-at-Risk to Sub
+            - Negotiated GC/CM
+            - Pre-Qual/Invited GC
+            - Pre-Qual/Invited Sub
+            - Bidding as Prime
+            - Open GC Bidding
+            - Open Sub Bidding
+        csiCodes:
+          type: array
+          description: CSI division code filters (up to 50 items).
+          maxItems: 50
+          items:
+            type: string
+        projectValueMin:
+          type: number
+          description: Minimum project value filter (inclusive).
+        projectValueMax:
+          type: number
+          description: Maximum project value filter (inclusive).
+        squareFootageMin:
+          type: integer
+          description: Minimum square footage filter (inclusive).
+        squareFootageMax:
+          type: integer
+          description: Maximum square footage filter (inclusive).
+        floorsMin:
+          type: integer
+          description: Minimum number of floors filter (inclusive).
+        floorsMax:
+          type: integer
+          description: Maximum number of floors filter (inclusive).
+        unitsMin:
+          type: integer
+          description: Minimum number of units filter (inclusive).
+        unitsMax:
+          type: integer
+          description: Maximum number of units filter (inclusive).
+        latitude:
+          type: number
+          description: Latitude for geographic radius filter. Required together with longitude and radiusMiles.
+        longitude:
+          type: number
+          description: Longitude for geographic radius filter. Required together with latitude and radiusMiles.
+        radiusMiles:
+          type: number
+          description: Radius in miles for geographic filter. Required together with latitude and longitude.
+        hasDocuments:
+          type: boolean
+          description: When true, restricts results to projects that have at least one document.
+        projectEventName:
+          type: string
+          description: Project event name filter (e.g. Bid Date, Start Date).
+        projectEventDateFrom:
+          type: string
+          format: date
+          description: Lower bound (inclusive) for the project event date window.
+        projectEventDateTo:
+          type: string
+          format: date
+          description: Upper bound (inclusive) for the project event date window.
+    ProjectLeadsByIdsRequest:
+      type: object
+      description: >-
+        Request body for retrieving project leads by explicit ID. Provide at
+        least one of ccpiProjectIds or projectIds.
+      properties:
+        ccpiProjectIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+        projectIds:
+          type: array
+          items:
+            type: integer
+            format: int32
+        $expand:
+          description: Expandable sub-sections to include in each result.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                $ref: '#/components/schemas/ExpandSection'
+    ExpandSection:
+      type: string
+      description: An expandable project sub-section.
+      enum:
+        - projectTypes
+        - projectBuildingUses
+        - projectStructures
+        - projectBonds
+        - projectRoles
+        - bidsto_ProjectRoles
+        - projectDocuments
+    ProjectLeadsResponse:
+      type: object
+      description: Paginated project lead search result.
+      properties:
+        totalRowCount:
+          type: integer
+          format: int32
+          description: Total number of projects matching the criteria across all pages.
+          example: 1287
+        rowsReturned:
+          type: integer
+          format: int32
+          description: Number of projects returned in this page.
+          example: 25
+        results:
+          type: array
+          description: The page of matching projects.
+          items:
+            $ref: '#/components/schemas/CcpiProject'
+    CcpiProject:
+      type: object
+      description: >-
+        A single project lead, using native CCPI identifiers only. CMD Insight
+        identifiers are omitted (see the Project Intelligence Insight Migration
+        API for Insight-compatible fields). Expandable sub-sections are present
+        only when requested via `$expand`.
+      properties:
+        projectId:
+          type: integer
+          format: int32
+          nullable: true
+          description: iSqFt / legacy project identifier.
+        ccpiProjectId:
+          type: integer
+          format: int32
+          nullable: true
+          description: CCPI (Project Intelligence) project identifier.
+        title:
+          type: string
+          nullable: true
+          description: Project name.
+        projectValue:
+          type: number
+          nullable: true
+          description: Estimated project value.
+        projectStatus:
+          type: string
+          nullable: true
+          description: Public project status.
+        squareFootage:
+          type: number
+          nullable: true
+          description: Project square footage.
+        documentCount:
+          type: integer
+          format: int32
+          description: Total number of documents associated with the project.
+        addendaCount:
+          type: integer
+          format: int32
+          description: Number of addendum documents associated with the project.
+        projectUrl:
+          type: string
+          format: uri
+          nullable: true
+          description: URL to the project in the ConstructConnect application.
+        projectUpdates:
+          type: string
+          format: uri
+          nullable: true
+          description: URL to retrieve project updates.
+        materialDemand:
+          type: string
+          format: uri
+          nullable: true
+          description: URL to retrieve material demand for the project.
+        ownership:
+          type: string
+          nullable: true
+          description: Project ownership sector (e.g. Public, Private).
+        contractType:
+          type: string
+          nullable: true
+          description: Contracting method.
+        listDate:
+          type: string
+          nullable: true
+          description: Date the project was first reported.
+        stage:
+          type: string
+          nullable: true
+          description: Project sub-status / stage.
+        singleTradeClassification:
+          type: string
+          nullable: true
+          description: Prime bidding trade classification.
+        details:
+          type: array
+          description: >-
+            Typed free-text details. Type is "Scope" or "Notes". Empty when the
+            project has neither scope nor description text.
+          items:
+            $ref: '#/components/schemas/ProjectDetail'
+        categories:
+          type: array
+          description: >-
+            Ranked building-use categories. The primary use is ranked 1; others
+            follow sequentially. Empty when the project has no building uses.
+          items:
+            $ref: '#/components/schemas/ProjectCategory'
+        leedCertificationIntent:
+          type: string
+          nullable: true
+          description: Intended LEED certification level.
+        documentAcqAvailabilityName:
+          type: string
+          nullable: true
+          description: Document acquisition availability (display name).
+        documentAcqAvailabilityId:
+          type: integer
+          format: int32
+          nullable: true
+          description: Document acquisition availability identifier.
+        csiCodes:
+          type: string
+          nullable: true
+          description: CSI division codes associated with the project.
+        commenceDate:
+          type: string
+          format: date
+          nullable: true
+          description: Projected or actual construction commencement date.
+        completionDate:
+          type: string
+          format: date
+          nullable: true
+          description: Projected or actual construction completion date.
+        floorsAboveGround:
+          type: integer
+          format: int32
+          nullable: true
+          description: Number of floors above ground level.
+        floorsBelowGround:
+          type: integer
+          format: int32
+          nullable: true
+          description: Number of floors below ground level.
+        parkingSpaces:
+          type: integer
+          format: int32
+          nullable: true
+          description: Total number of parking spaces.
+        units:
+          type: integer
+          format: int32
+          nullable: true
+          description: Total number of units (e.g. residential suites).
+        address:
+          type: array
+          description: >-
+            Project address. Single-element array; empty when no address is
+            available.
+          items:
+            $ref: '#/components/schemas/ProjectAddress'
+        location:
+          $ref: '#/components/schemas/ProjectLocation'
+        projectTypes:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+        projectStructures:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+        projectBonds:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+        projectRoles:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+        bidsto_ProjectRoles:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+        projectDocuments:
+          type: array
+          description: Expandable section; returned only when requested via $expand.
+          items:
+            type: object
+            additionalProperties: true
+    ProjectDetail:
+      type: object
+      description: A typed free-text detail entry.
+      properties:
+        Type:
+          type: string
+          description: Detail type ("Scope" or "Notes").
+          example: Scope
+        Details:
+          type: string
+          description: Detail text.
+    ProjectCategory:
+      type: object
+      description: A ranked building-use category.
+      properties:
+        Name:
+          type: string
+          description: Building use name.
+          example: Educational
+        Rank:
+          type: integer
+          format: int32
+          description: Rank, with 1 indicating the primary building use.
+          example: 1
+    ProjectAddress:
+      type: object
+      description: A project address.
+      properties:
+        AddressLine1:
+          type: string
+          nullable: true
+          description: Street address line.
+        City:
+          type: string
+          nullable: true
+          description: City.
+        StateProvince:
+          type: string
+          nullable: true
+          description: State or province abbreviation.
+        PostalCode:
+          type: string
+          nullable: true
+          description: Postal code.
+    ProjectLocation:
+      type: object
+      description: Geographic coordinates of the project.
+      properties:
+        latitude:
+          type: number
+          nullable: true
+          description: Latitude.
+        longitude:
+          type: number
+          nullable: true
+          description: Longitude.
+    CompanyLeadsQueryCriteria:
+      type: object
+      description: Criteria for filtering and paging a company lead search.
+      properties:
+        sort:
+          type: string
+          description: Field to sort by.
+        sortDir:
+          type: string
+          enum:
+            - asc
+            - desc
+          description: Sort direction.
+        limit:
+          type: integer
+          format: int32
+          description: Maximum number of results to return.
+        offset:
+          type: integer
+          format: int32
+          description: Result offset.
+        $expand:
+          description: >-
+            Expandable sub-sections to include in each result. Accepts a
+            single string or an array of strings. Sections not listed are
+            omitted.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                $ref: '#/components/schemas/CompanyExpandSection'
+        filters:
+          $ref: '#/components/schemas/CompanyLeadsFilters'
+    CompanyLeadsFilters:
+      type: object
+      description: >-
+        Filter criteria for a company lead search. Known limitation: when
+        roleGroup or roleType is supplied, buildingUse and any location filter
+        with locationType Radius are silently dropped by the backend — city,
+        county, and state-only location filters remain active regardless.
+      properties:
+        searchText:
+          type: string
+          description: Company name LIKE filter (e.g. "Acme%").
+        companyId:
+          type: integer
+          format: int32
+          description: Return a specific company by its internal identifier.
+        buildingUse:
+          type: array
+          description: Filter by building use names on associated projects. Silently dropped when roleGroup or roleType is also supplied.
+          items:
+            type: string
+        phone:
+          type: array
+          description: Filter by one or more phone numbers.
+          items:
+            type: string
+        email:
+          type: array
+          description: Filter by contact email addresses.
+          items:
+            type: string
+        roleGroup:
+          type: array
+          description: Filter companies by role group names (e.g. General Contractor).
+          items:
+            type: string
+        roleType:
+          type: array
+          description: Filter companies by role type names (e.g. Prime).
+          items:
+            type: string
+        location:
+          $ref: '#/components/schemas/CompanyLeadsLocation'
+    CompanyLeadsLocation:
+      type: object
+      description: >-
+        Location-based filter. locationType discriminates the filter shape.
+        Radius filtering is silently dropped when roleGroup or roleType is also
+        supplied — use city or county location in that case.
+      properties:
+        locationType:
+          type: string
+          description: Discriminator for the location filter shape. Not required when filtering by state alone.
+          enum:
+            - City
+            - Radius
+            - County
+        city:
+          type: string
+          description: City name (for locationType City) or county name (for locationType County).
+        state:
+          type: string
+          description: State abbreviation (e.g. CO). Can be used alone without locationType for state-wide filtering.
+        latitude:
+          type: number
+          description: Latitude of the centre point. Required for locationType Radius.
+        longitude:
+          type: number
+          description: Longitude of the centre point. Required for locationType Radius.
+        radius:
+          type: number
+          description: Search radius in miles. Required for locationType Radius.
+    CompanyExpandSection:
+      type: string
+      description: An expandable company sub-section.
+      enum:
+        - projectStats
+        - roles
+    PassthroughResponse:
+      type: object
+      additionalProperties: true
+      description: >-
+        Response is proxied unchanged from the ConstructConnect Project
+        Intelligence service. See the Project Intelligence specification for the
+        full payload structure.
+    ErrorResponse:
+      type: object
+      description: Standard error response. All error responses include a name and message.
+      required:
+        - name
+        - message
+      properties:
+        name:
+          type: string
+          description: Error type name (e.g. BadRequest, Unauthorized).
+          example: BadRequest
+        message:
+          type: string
+          description: Human-readable error message.
+          example: 'BadRequest, validation of input parameters failed with errors.'
+        errors:
+          type: string
+          description: Additional error detail (included for validation errors).
+        debug:
+          type: string
+          description: Correlation ID for tracing the request through backend systems.
+        link:
+          type: string
+          description: Link to relevant documentation or support.

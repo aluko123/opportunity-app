@@ -10,8 +10,8 @@ opportunity-app/
 ├── db/schema.sql             # payload + lead tables, shared by all components
 ├── shared/                   # logger, profile/DB config, TypeORM entities, lead message contract, in-memory queue
 ├── rules-engine/             # runs the qualification and scoring rules (db/rules_data.sql) and returns the decision + audit trail
-├── batch-read-payload/       # Container Apps Job: reads ConstructConnect, stores payload, validates, publishes to sbq-project-leads
-├── process-lead-function/    # Function App func-oie-process-lead-<env>, function processLead: queue message -> rules -> lead + audit
+├── batch-read-payload/       # Container Apps Job: ConstructConnect + public sources (mapped by Claude) -> payload -> sbq-project-leads
+├── process-lead-function/    # Function App func-oie-process-lead-<env>, function processLead: queue message -> rules -> lead (create or update) + audit
 ├── local-runner/             # local only: mock API, and batch -> in-memory queue -> processLead in one process
 └── infra/                    # later: Service Bus namespace sbns-oie-<env>, queue sbq-project-leads, etc.
 ```
@@ -23,6 +23,25 @@ batch-read-payload --(one message per project)--> sbns-oie-<env> / sbq-project-l
         |                                                                                                  |
         +------------------------------------------ PostgreSQL (payload, lead) ----------------------------+
 ```
+
+## Sources, identity and updates
+
+`territory_state` decides what is read per state: `cc` ConstructConnect, `public` the public sources, `cc,public` both (ConstructConnect first); states that are not enabled are not called. ConstructConnect is asked once for all its enabled states; public sources run per state. Details: `batch-read-payload/README.md`.
+
+A lead is identified by its source (`lead.source`, `cc` or `public`):
+
+| Source | Identity |
+|---|---|
+| ConstructConnect | `ccpi_project_id` |
+| public | `dedupe_key` = standardized address + cleaned title; `public_lead_id` = first 16 hex characters of its SHA-1 (for example `767a8f0b8c865f96`), which cannot clash with a ccpi id |
+
+A project that already has a lead updates it, field by field (merge rule M6): a blank incoming value never erases a stored one; ConstructConnect always wins; a public value fills a blank, or replaces a public value of lower or equal rank; a public value that disagrees with a ConstructConnect value is kept as an alternate and flagged. Every write is logged in `lead_field_change` (old value, new value, source, date), and when something changed the rules run again (`rule_evaluation.trigger = 'recheck'`). A public lead that ConstructConnect later has is taken over (`ccpi_project_id` set, `source` becomes `cc`). A lead in a final status (`Converted`, `Won`, `Lost`, `Rejected`, `Ignored`) is never updated.
+
+A rule uses the territory row that matches the item's own source: a payload from a public source is judged by the `public` (or `cc,public`) rows, one from ConstructConnect by the `cc` (or `cc,public`) rows.
+
+### Skipping unchanged projects
+
+`lead.source_hashes` holds a SHA-256 of the last project each source delivered (`{"cc": "...", "public": "..."}`, key order ignored). The publish step skips a project whose hash equals the stored one, and `processLead` checks it again before doing any work. A changed or never-hashed project goes through the normal field-by-field merge, and its hash is stored. Final-status leads are still skipped first. Changing a rule does not re-score a lead whose project did not change.
 
 ## Profiles
 
@@ -73,7 +92,8 @@ When you change a table, update `db/schema.sql` and its entity together.
 Rules engine configuration (read by `processLead` through `rules-engine`):
 
 - Tables: `territory_state`, `office_location`, `public_source_type`, `rule_setting`, `project_type_tier`, `market_sector_tier`, `project_type_mapping`, `calculated_field`, `scoring_factor`, `scoring_rule`, `qualification_rule`. See the comments in `db/schema.sql`.
-- Data: `db/rules_data.sql` (from Rules.xlsx and the Lead Business Logic PDF). Run it after `schema.sql`: `psql "$DATABASE_URL" -f db/rules_data.sql`. It is safe to re-run. The in-memory database loads both automatically.
+- Data: `db/rules_data.sql` (from Rules.xlsx and the Lead Business Logic PDF) and `db/public_sources_data.sql` (public source types by state, and the sources). Run them after `schema.sql`: `psql "$DATABASE_URL" -f db/rules_data.sql -f db/public_sources_data.sql`. They are safe to re-run. The in-memory database loads all three automatically.
+- An existing database needs `db/migrations/001_lead_push_columns.sql`, `db/migrations/002_public_sources_and_lead_identity.sql` `db/migrations/003_lead_source_hashes.sql` and `db/migrations/004_agent_sources.sql` first, then `schema.sql`, `rules_data.sql` and `public_sources_data.sql` (all safe to re-run). Fresh databases only need the three files.
 - Audit: `rule_evaluation` (one row per evaluation of a project: decision, deciding rule version, scores, the derived values, settings and lookups used) and `rule_evaluation_detail` (one row per rule or calculated field that ran, with its result and inputs). `lead.rule_decision_id` holds the latest evaluation. Rows are never updated; change a rule by adding a new version, since audit rows point at exact rule versions.
 - Criteria and formulas are [Jexl](https://github.com/TomFrost/Jexl) expressions over `project` (the ConstructConnect JSON), `derived` (calculated fields), `settings`, `ref` and `scores`.
 

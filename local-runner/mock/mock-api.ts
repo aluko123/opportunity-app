@@ -63,6 +63,12 @@ export function query(body: Json, forceIds = false): Json {
   if (typeof filters.contractType === 'string' && !(CONTRACT_TYPES as readonly string[]).includes(filters.contractType)) {
     throw new BadRequest(`Invalid contractType "${filters.contractType}"`);
   }
+  // stateAbbr is a string or an array of codes ("send an array to search several states in one call", ProjectLeads v2 guide)
+  const rawStates = filters.stateAbbr;
+  if (rawStates !== undefined && !(typeof rawStates === 'string' || (Array.isArray(rawStates) && rawStates.every((x) => typeof x === 'string')))) {
+    throw new BadRequest('stateAbbr must be a string or an array of strings');
+  }
+  const stateAbbrs = (rawStates === undefined ? [] : Array.isArray(rawStates) ? rawStates : [rawStates]).map((x) => (x as string).toLowerCase());
   const csiFilter = (filters.csiCodes as string[] | undefined) ?? [];
   if (csiFilter.length > 50) throw new BadRequest('csiCodes accepts at most 50 items');
 
@@ -83,7 +89,7 @@ export function query(body: Json, forceIds = false): Json {
     if (ccpiIds.size + legacyIds.size > 0 && !(ccpiIds.has(p.ccpiProjectId as number) || legacyIds.has(p.projectId as number))) return false;
     if (from && r.updatedAt < new Date(from)) return false;
     if (to && r.updatedAt > new Date(`${to}T23:59:59Z`)) return false;
-    if (filters.stateAbbr ? str(a?.StateProvince) !== str(filters.stateAbbr) : filters.stateName && str(r.stateName) !== str(filters.stateName)) return false;
+    if (stateAbbrs.length ? !stateAbbrs.includes(str(a?.StateProvince) ?? '') : filters.stateName && str(r.stateName) !== str(filters.stateName)) return false;
     if (filters.city && str(a?.City) !== str(filters.city)) return false;
     if (filters.zipCode && a?.PostalCode !== filters.zipCode) return false;
     if (filters.countyName && str(r.countyName) !== str(filters.countyName)) return false;

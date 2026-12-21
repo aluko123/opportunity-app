@@ -1,0 +1,365 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "Permit__": "2026049735",
+    "Purpose": "Conversion of existing 30-story office building into a hotel. Scope areas include approximately 500,000 SF including new construction of an exterior addition and interior construction including walls, doors, ceilings, finishes, electrical, mechanical, and plumbing. We request John Tyler for plans review as he has reviewed the project as part of Rehab Committee discussions.",
+    "Const_Cost": 100000000,
+    "Date_Issued": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Addition",
+    "Permit_Subtype_Description": "Hotel / Motel",
+    "Contact": "Contact withheld",
+    "Address": "424 CHURCH ST",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37219",
+    "Lat": 36.16356421,
+    "Lon": -86.78002476999998,
+    "Parcel": "09306104900"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026001482",
+    "Purpose": "Shell permit, white box only. For VINTAGE FAIR PARK, mixed-use 4-story structure (multi-family residential and commercial use wrapped around enclosed parking garage). Future tenant finish-out, use & occupancy to be permitted separately.    Must comply with 17.12.020D, MUL-A: Max. FAR 1.00, Max. ISR 0.90, 20\u2019 Min. Rear Setback, Max. Height in Build-to Zone: 3 stories in 45 feet, Min. Step-back: 15 feet, Max. Height 4 stories in 60 feet, Build-to Zone 0-15 within UZO, 40% minimum glazing required on the first floor facade of any public street frontage, 25% minimum glazing on upper floors.",
+    "Const_Cost": 49619344,
+    "Date_Issued": "@epoch(-9)",
+    "Permit_Type_Description": "Building Commercial - Shell",
+    "Permit_Subtype_Description": "Commercial Shell Generic",
+    "Contact": "Contact withheld",
+    "Address": "492 CRAIGHEAD ST",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37204",
+    "Lat": 36.12648939,
+    "Lon": -86.77102738,
+    "Parcel": "10515000600"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026090721",
+    "Purpose": "new construction for building 7. ONE-STORY 181,331 SF INDUSTRIAL BUILDING. INCLUDING THE TENANT BUILD TO SUIT ACROSS ENTIRE BUILDING. MAIN OFFICE: 6875 SF, REMOTE OFFICE AT DOCK: 1,025 SF. REMAINDER IS TRI-TEMP STORAGE WAREHOUSE.  IR, OV-FLD. USE AND OCCUPANCY TO BE ESTABLISHED UNDER THIS PERMIT. POC: (removed).716.8111 Ext 102. MIP Third Party Review Third Party Review by Carlos Fransen, license #1475282996.",
+    "Const_Cost": 24261536,
+    "Date_Issued": "@epoch(-4)",
+    "Permit_Type_Description": "Building Commercial - New",
+    "Permit_Subtype_Description": "Warehouse, Storage S-1",
+    "Contact": "Municipal Inspection Partners",
+    "Address": "150 CRESTLINE XING",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.18846602,
+    "Lon": -86.87434299,
+    "Parcel": "08000000200"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026020131",
+    "Purpose": "THIRD PARTY REVIEW.  THE PROJECT CONSISTS OF A RENOVATION AND EXPANSION TO THE EXISTING MCCOY CONSTRUCTION & FORESTRY FACILITY LOCATED AT 1525 JP HENNESSY DRIVE, LA VERGNE, TENNESSEE. THE EXISTING BUILDING AREA IS 18,974 SQUARE FEET AND THE PROJECT INCLUDES A 14,504 SQUARE FOOT EXPANSION, RESULTING IN A TOTAL BUILDING AREA OF 33,478 SQUARE FEET UPON COMPLETION. THE EXPANSION INCLUDES A 3,014 SQUARE FOOT PARTS ADDITION AND AN 11,490 SQUARE FOOT EQUIPMENT ADDITION AS IDENTIFIED ON THE COVER SHEET. WORK INCLUDES ASSOCIATED FOUNDATION AND STRUCTURAL CONSTRUCTION TO INTEGRATE THE ADDITIONS WITH THE EXISTING FACILITY, ALONG WITH NECESSARY MODIFICATIONS TO MECHANICAL, ELECTRICAL, AND PLUMBING SYSTEMS. THE COMPLETED PROJECT WILL PROVIDE AN EXPANDED AND RENOVATED FACILITY TO SUPPORT MCCOY CONSTRUCTION & FORESTRY OPERATIONS.",
+    "Const_Cost": 2555124,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Addition",
+    "Permit_Subtype_Description": "Building Contractor Supply, Storage S-1",
+    "Contact": "Contact withheld",
+    "Address": "1525 J P HENNESSY DR",
+    "City": "LAVERGNE",
+    "State": "TN",
+    "ZIP": "37086",
+    "Lat": 36.01255816,
+    "Lon": -86.60672221999998,
+    "Parcel": "18300002900"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026068345",
+    "Purpose": "To conduct interior renovations for existing tenant; TRISTAR CENTENNIAL MEDICAL CENTER, Women's and Children's Hospital. To include renovations for 2ND FLOOR FINISHES only. No change in use. No change to exterior building/roof lines or footprint. MIP Third Party Review  by Carlos Fransen, license #1475282996.",
+    "Const_Cost": 2000000,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Hospital, Institutional I-2",
+    "Contact": "Municipal Inspection Partners",
+    "Address": "2221 MURPHY AVE",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.15392673,
+    "Lon": -86.80706768999998,
+    "Parcel": "09211023600"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2025102096",
+    "Purpose": "to replace 3 open air canopies for wego. not to be over any easements.",
+    "Const_Cost": 1856534,
+    "Date_Issued": "@epoch(-4)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Commercial Rehabilitation",
+    "Contact": "Contact withheld",
+    "Address": "400 DR MARTIN L KING JR BLVD",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37219",
+    "Lat": 36.16644372,
+    "Lon": -86.78097162,
+    "Parcel": "09302001500"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026054685",
+    "Purpose": "To conduct general renovations to existing building & site improvements for new tenant; PNC BANK (financial institution). Interior work to include demolition and new tenant build-out. Exterior work to include new drive-up ATM and night deposit with surround and canopy, new paint, storefront frames, finishes to existing windows. No change to exterior building/roof lines or footprint.  CL, CDO.",
+    "Const_Cost": 1329005,
+    "Date_Issued": "@epoch(-4)",
+    "Permit_Type_Description": "Building Commercial - Addition",
+    "Permit_Subtype_Description": "Financial Institution, Banks",
+    "Contact": "Contact withheld",
+    "Address": "919 GALLATIN PIKE S",
+    "City": "MADISON",
+    "State": "TN",
+    "ZIP": "37115",
+    "Lat": 36.25128291,
+    "Lon": -86.71767791,
+    "Parcel": "05108019400"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026092279",
+    "Purpose": "Initial interior tenant improvements and to establish professional office use of a portion of the second floor for new tenant office space. All existing restrooms and means of egress will remain. Shell Permit #2020076446. POC: (removed).",
+    "Const_Cost": 921000,
+    "Date_Issued": "@epoch(-10)",
+    "Permit_Type_Description": "Building Commercial - Tenant Finish Out",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Harvest Construction Co., LLC",
+    "Address": "915 REP JOHN LEWIS WAY S 200",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.1494163,
+    "Lon": -86.77172034,
+    "Parcel": "09315014500"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026095164",
+    "Purpose": "To conduct interior renovations for new tenant; BATTEN SHAW CONSTRUCTION (general office). To include interior and minor exterior renovation of existing 3-story office building. New interior finishes and miscellaneous interior renovations, minor exterior upgrades, and new partial sprinkler system (3rd level, 1st & 2nd level corridors). General office use only. No change to exterior building height or footprint.  OV-COM, CA.",
+    "Const_Cost": 900000,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "107 MUSIC CITY CIR",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37214",
+    "Lat": 36.22233978,
+    "Lon": -86.69566634,
+    "Parcel": "06200010900"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026098297",
+    "Purpose": "Replace Unit U-212 trusses and to replace roofing on all 5 attached condo units - Building  C . No changes to existing roof height. POC: (removed).707.2405     ..........................................................................     Code stamped plans attached in Cityworks    .",
+    "Const_Cost": 788522,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Roofing / Siding",
+    "Permit_Subtype_Description": "Multifamily, Condominium > 5 Unit Bldg",
+    "Contact": "The Ellis Group",
+    "Address": "211 DONELSON PIKE U-212",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37214",
+    "Lat": 36.16186265,
+    "Lon": -86.66285936,
+    "Parcel": "096050A05400CO"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2025097061",
+    "Purpose": "To construct a new 3 level structure: Convenience store; 2 parking spaces at ground level, management office with terrace at 2nd level, conference room with terrace at 3rd level and roof top terrace. Zoned SP. POC: (removed).708.7485",
+    "Const_Cost": 667616,
+    "Date_Issued": "@epoch(-9)",
+    "Permit_Type_Description": "Building Commercial - New",
+    "Permit_Subtype_Description": "Retail, Department / Retail Stores",
+    "Contact": "D & M Land Development",
+    "Address": "544 LIMESTONE PL",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37207",
+    "Lat": 36.20428046,
+    "Lon": -86.81203449,
+    "Parcel": "070070R00100CO"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026093361",
+    "Purpose": "To conduct new tenant build-out for BANK OZK (financial institution). SUITE 1000, 10TH FLOOR. To include administrative office space; partitions, millwork, glazing, doors, etc. No change to exterior building/roof lines or footprint. See Shell permit CACH-2022042088. SP (specific plan), UZO.",
+    "Const_Cost": 614538,
+    "Date_Issued": "@epoch(-9)",
+    "Permit_Type_Description": "Building Commercial - Tenant Finish Out",
+    "Permit_Subtype_Description": "Financial Institution, Banks",
+    "Contact": "Merit Construction Company",
+    "Address": "5 CITY BLVD 1000",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.15195573,
+    "Lon": -86.82095601999998,
+    "Parcel": "092140B00100CO"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026039972",
+    "Purpose": "Selective demolition, renovation improvements, and ADA upgrades to existing men and women restrooms on Levels 3, 4, & 5 (two rooms on each floor, six rooms total). No change to life safety or egress. No exterior or site work. New work includes new non-bearing partitions, fixtures, finishes, and limited MP&E. Approximate area of work 525 SF total.  POC: (removed).",
+    "Const_Cost": 600000,
+    "Date_Issued": "@epoch(-3)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "Medical/Sci Lab, Labs, Testing/ Research",
+    "Contact": "Contact withheld",
+    "Address": "1230 STEVENSON CENTER LN",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37212",
+    "Lat": 36.14492577,
+    "Lon": -86.80108001,
+    "Parcel": "10404023700"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026093011",
+    "Purpose": "Full demolition and rebuild of interior space to include offices, meeting room, break room, phone rooms, single user restrooms, and open office workspace. no change to footprint.",
+    "Const_Cost": 501029,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Commercial - Rehab",
+    "Permit_Subtype_Description": "General Office, Professional Services",
+    "Contact": "Contact withheld",
+    "Address": "2004 HAYES ST 300",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.15257016,
+    "Lon": -86.80161921,
+    "Parcel": "09216001900"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026085462",
+    "Purpose": "To construct a 5 bedrooms and 5.5 baths, single-family dwelling with 5287 SF conditioned space 828 SF garage, 706 SF of covered porches. RS-80 Zoning. Minimum: 40.\u2019 avg street setback, 20\u2019 side setback and 20\u2019 rear setback.  Home will be septic. Must comply fully with metro council bills 2014-725, 2014-770 and 2022-1270. THE HOLDER OF THIS PERMIT HEREBY CERTIFIES THAT ALL CONSTRUCTION AND DEMOLITION WASTE WILL BE DISPOSED IN AN APPROVED LANDFILL. THE HOLDER OF THIS PERMIT ALSO CERTIFIES THAT NO CONSTRUCTION OR DEMOLITION WASTE SHALL BE STORED ON PROPERTY IN VIOLATION OF ANY PROVISIONS OF THE METROPOLITAN CODE. FOR EVERY 50 FEET OF SITE FRONTAGE, A DOUBLE-SIDED SIGN 24\u201d X 36\u201d IN SIZE MUST BE POSTED IN ENGLISH AND SPANISH THAT CONTAINS THE INFORMATION REQUIRED BY ORDINANCE NO. 2017-835. NO MORE THAN THREE SIGNS ARE REQUIRED. FOR EVERY 30 FEET OF STREET FRONTAGE, OR FRACTION THEREOF, ONE 2 INCH CALIPER TREE AS LISTED IN THE URBAN FORESTRY APPROVED TREE LIST SHALL BE PLANTED ON THE SUBJECT PROPERTY.",
+    "Const_Cost": 995530,
+    "Date_Issued": "@epoch(-5)",
+    "Permit_Type_Description": "Building Residential - New",
+    "Permit_Subtype_Description": "Single Family Residence",
+    "Contact": null,
+    "Address": "355 PRESERVE MNR",
+    "City": "MADISON",
+    "State": "TN",
+    "ZIP": "37115",
+    "Lat": 36.22792653,
+    "Lon": -86.65038989,
+    "Parcel": "06300032100"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026093632",
+    "Purpose": "To construct a two-story, 4 bedrooms, 4.5 baths, single-family dwelling with 5,016 sf conditioned space, and 446 sf covered porches. Minimum 35.1' avg. street, 5' side and 20' rear setbacks. Not to be constructed over or obstruct any easements. Maximum permitted structure height: 2.5 stories within 35\u2019, max 24\u2019 as measured from average finished grade. Prior residential structures demolished under permit # 2026078889. Detached accessory garage to be constructed under separate permit.    The holder of this permit hereby certifies that all construction and demolition waste will be disposed of in an approved landfill. The holder of this permit also certifies that no construction or demolition waste shall be stored on property in violation of any provisions of the metropolitan code.    For every 50 feet of site frontage, a double-sided sign 24\u201d x 36\u201d in size must be posted in English and Spanish that contains the information required by ordinance no. 2017-835. No more than three signs are required.    For every 30 feet of street frontage, or fraction thereof, one 2-inch caliper tree as listed in the urban forestry approved tree list shall be planted on the subject property.",
+    "Const_Cost": 877681,
+    "Date_Issued": "@epoch(-9)",
+    "Permit_Type_Description": "Building Residential - New",
+    "Permit_Subtype_Description": "Single Family Residence",
+    "Contact": null,
+    "Address": "4202 WYOMING AVE",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.14594599,
+    "Lon": -86.83718643,
+    "Parcel": "10304008200"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026093548",
+    "Purpose": "To construct a single family residence with 2,818 sf living area with 5   bedrooms and 3 full baths, 635 sf attached 2-car garage, 342 sf screened porch, 110 sf front porch, and 52 sf deck, on crawl space foundation per plans. Minimum: 215.8\u2019 street/front contextual setback; 15\u2019 side setback(s); and, 20\u2019 rear setback. Must conform to all easements on property. Signage must be posted pursuant to M.C.L. 16.28.230, including project information signs, which shall be posted in English and Spanish with one double-sided 24  (vertical) \u00d7 36  (horizontal) sign posted for every fifty feet of site frontage, with no more than three signs required per street frontage. No construction and/or demolition waste shall be stored on the property all such waste generated by any and all activities governed by this permit shall be disposed of in an approved landfill.",
+    "Const_Cost": 551897,
+    "Date_Issued": "@epoch(-10)",
+    "Permit_Type_Description": "Building Residential - New",
+    "Permit_Subtype_Description": "Single Family Residence",
+    "Contact": null,
+    "Address": "7970 HOOTEN HOWS RD",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37221",
+    "Lat": 36.07776293,
+    "Lon": -86.97092942,
+    "Parcel": "14100000405"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026095443",
+    "Purpose": "To demolish the existing single family home on lot. Work per this permit must commence within thirty (30) days of issuance* and be completed sixty (60) days after commencement. This permit expires ninety (90) days of its issuance. Please call 811 before you dig. No construction and demolition waste will be stored on the property and the person demolishing a dwelling or structure is responsible for removing from the premises all demolition debris resulting from such demolition and to properly dispose of all demolition debris in an approved landfill. Not to be burned on lot.",
+    "Const_Cost": 10000,
+    "Date_Issued": "@epoch(-5)",
+    "Permit_Type_Description": "Building Demolition Permit",
+    "Permit_Subtype_Description": "Demolition Permit - Residential",
+    "Contact": null,
+    "Address": "4202 MURPHY RD",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.14123485,
+    "Lon": -86.83802487,
+    "Parcel": "10308029800"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026097658",
+    "Purpose": "To demolish the existing single family dwelling on lot. Work per this permit must commence within thirty (30) days of issuance* and be completed sixty (60) days after commencement. This permit expires ninety (90) days of its issuance. Please call 811 before you dig. No construction and demolition waste will be stored on the property and the person demolishing a dwelling or structure is responsible for removing from the premises all demolition debris resulting from such demolition and to properly dispose of all demolition debris in an approved landfill. Not to be burned on lot.",
+    "Const_Cost": 15000,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Demolition Permit",
+    "Permit_Subtype_Description": "Demolition Permit - Residential",
+    "Contact": null,
+    "Address": "6429 HENRY FORD DR",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37209",
+    "Lat": 36.15648794,
+    "Lon": -86.88344723,
+    "Parcel": "09012005900"
+   }
+  },
+  {
+   "attributes": {
+    "Permit__": "2026094444",
+    "Purpose": "Demo metal building addition to the top of slab. Work per this permit must commence within thirty (30) days of issuance* and be completed sixty (60) days after commencement. This permit expires ninety (90) days of its issuance. Please call 811 before you dig. No construction and demolition waste will be stored on the property and the person demolishing a dwelling or structure is responsible for removing from the premises all demolition debris resulting from such demolition and to properly dispose of all demolition debris in an approved landfill. Not to be burned on lot.",
+    "Const_Cost": 8000,
+    "Date_Issued": "@epoch(-6)",
+    "Permit_Type_Description": "Building Demolition Permit",
+    "Permit_Subtype_Description": "Demolition Permit - Commercial",
+    "Contact": null,
+    "Address": "464 HUMPHREYS ST",
+    "City": "NASHVILLE",
+    "State": "TN",
+    "ZIP": "37203",
+    "Lat": 36.14241618,
+    "Lon": -86.76950974999998,
+    "Parcel": "10503016100"
+   }
+  }
+ ],
+ "exceededTransferLimit": false
+}

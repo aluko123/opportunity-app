@@ -11,4 +11,17 @@ export interface ProjectLeadsResponse {
   totalRowCount: number;
   rowsReturned: number;
   results: CcpiProject[];
+  /** Present on payloads from a public source: which one, and how far to trust it (merge rule M6). */
+  publicSource?: PublicSourceMeta;
+}
+
+/** Stored with every public payload so processLead knows where the projects came from. */
+export interface PublicSourceMeta {
+  id: number;
+  name: string;
+  kind: string;
+  stateCode: string;
+  quality: 'record' | 'news' | 'social';
+  /** Days of history the run asked for. */
+  windowDays?: number;
 }

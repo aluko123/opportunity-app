@@ -6,6 +6,7 @@ import {
   ScoringRuleEntity,
   createDataSource,
   createLogger,
+  projectHash,
   type CcpiProject,
 } from '@opportunity-app/shared';
 import { describe, expect, it } from 'vitest';
@@ -121,8 +122,8 @@ describe('mapLead', () => {
     expect(bad.lead.listDate).toBeNull();
   });
 
-  it('throws when there is no ccpiProjectId', () => {
-    expect(() => mapLead({ ...FULL, ccpiProjectId: null }, 1)).toThrow(/ccpiProjectId/);
+  it('maps a project without a ccpiProjectId (public source) to a null id', () => {
+    expect(mapLead({ ...FULL, ccpiProjectId: null }, 1).lead.ccpiProjectId).toBeNull();
   });
 });
 
@@ -208,14 +209,32 @@ describe('processLead', () => {
     expect(Number(raw!.project_value)).toBe(25000000);
   });
 
-  it('treats a duplicate ccpi_project_id as success without running the rules again', async () => {
+  it('treats the same project again as unchanged: no second lead and no second evaluation', async () => {
     const { ds, leads, evaluations } = await setup();
-    await processLead(ds, { payloadId: 42, project: FULL }, log);
-    expect(await processLead(ds, { payloadId: 42, project: FULL }, log)).toEqual({ outcome: 'exists' });
+    const first = await processLead(ds, { payloadId: 42, project: FULL }, log);
+    expect(await processLead(ds, { payloadId: 42, project: FULL }, log)).toEqual({ outcome: 'unchanged', leadId: (first as { leadId: number }).leadId, alternates: 0 });
     expect(await leads.count()).toBe(1);
     expect(await evaluations.count()).toBe(1);
   });
 
+  it('stores the project hash on create and skips re-evaluation when it is unchanged', async () => {
+    const { ds, leads, evaluations } = await setup();
+    await processLead(ds, { payloadId: 42, project: FULL }, log);
+    const [row] = await leads.find();
+    expect(row!.sourceHashes).toEqual({ cc: projectHash(FULL) });
+    await processLead(ds, { payloadId: 42, project: FULL }, log);
+    expect(await evaluations.count()).toBe(1);
+  });
+  it('stores the new hash when only an unstored part of the project changed, with no new evaluation', async () => {
+    const { ds, leads, evaluations } = await setup();
+    await processLead(ds, { payloadId: 42, project: FULL }, log);
+    const changed = { ...FULL, someUnmappedField: 'x' } as CcpiProject;
+    const r = await processLead(ds, { payloadId: 42, project: changed }, log);
+    expect(r.outcome).toBe('unchanged');
+    const [row] = await leads.find();
+    expect(row!.sourceHashes).toEqual({ cc: projectHash(changed) });
+    expect(await evaluations.count()).toBe(1);
+  });
   it('throws when a rule fails, before writing anything (the queue retries, then dead-letters)', async () => {
     const { ds, leads, evaluations } = await setup();
     await ds.getRepository(ScoringRuleEntity).update({ name: 's2_size_unknown' }, { criteria: 'project.title|noSuchTransform' });

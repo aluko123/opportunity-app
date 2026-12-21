@@ -1,0 +1,149 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "Permit_No": "PB26-16080",
+    "B1_WORK_DESC": "X TEAM /// PHASE 1C Refer to PB26-15889  \u2013Concrete Pad ///  Site and Out Buildings\r\nDescription of Work: This project includes new utility and support buildings and site improvements serving the existing 1.2-million-SF manufacturing facility at 1501 Distribution Drive. The work covers a central utility plant (chillers, cooling tower and compressed-air equipment), a hazardous materials storage building, a vehicle repair shop, guardhouses, and an elevated utility bridge connecting the plant to the main building. Additional work includes a refrigerant reclaim area with a storage canopy, foundations and fenced enclosures for bulk gas and helium storage tanks, medium-voltage site power distribution, site utilities, paving, fencing, and the structural, mechanical and electrical work needed to meet operational and code requirements.",
+    "JobValue": "45702800",
+    "File_Date": "@epoch(-10)",
+    "Permit_Type": "Commercial Accessory Structure",
+    "Permit_SubType": "New",
+    "Use_Type": "Other",
+    "Owner_Full_Name": "ALLIANCE WESTPORT NO. 12 LTD",
+    "B1_SPECIAL_TEXT": "X TEAM /// Project Jay - Concrete Pad",
+    "Addr_No": 1501,
+    "Direction": null,
+    "Street_Name": "DISTRIBUTION",
+    "Street_Suffix": "DR",
+    "Zip_Code": 76052
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16152",
+    "B1_WORK_DESC": "X TEAM /// New multifamily construction consisting of 336 units, 14 residential buildings, carports, maintenance building, clubhouse, dog park and pool courtyard",
+    "JobValue": "42472501",
+    "File_Date": "@epoch(-9)",
+    "Permit_Type": "Commercial Building Permit",
+    "Permit_SubType": "New",
+    "Use_Type": "Residential",
+    "Owner_Full_Name": "Contact withheld",
+    "B1_SPECIAL_TEXT": "X TEAM /// Alemeda",
+    "Addr_No": 2951,
+    "Direction": null,
+    "Street_Name": "ALEMEDA",
+    "Street_Suffix": "ST",
+    "Zip_Code": 76108
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16090",
+    "B1_WORK_DESC": "One University Garage is the first phase of a subgrade, 2-level parking garage with 489 spaces and a ground floor plaza to serve future parking levels, an office, hotel and residential tower and associated Structural, MEP, and Fire Protection trades.",
+    "JobValue": "30000000",
+    "File_Date": "@epoch(-10)",
+    "Permit_Type": "Commercial Building Permit",
+    "Permit_SubType": "New",
+    "Use_Type": "Mixed Use",
+    "Owner_Full_Name": "GCP ONE U LLC",
+    "B1_SPECIAL_TEXT": "One University Garage",
+    "Addr_No": 3033,
+    "Direction": null,
+    "Street_Name": "MORTON",
+    "Street_Suffix": "ST",
+    "Zip_Code": 76107
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16342",
+    "B1_WORK_DESC": "The proposed project covers the development of a new electrical utility substation southeast of the intersection of North Beach Street and Elizabethtown Cemetery Road. Proposed site work involves clearing vegetation, grading the land to its final elevation and installing an earth berm on the eastern portion of the project area. To support access, the plan includes two proposed access roads on the western side of the project area connecting to North Beach Street. Existing utilities, including a fire hydrant and manhole, are proposed for relocation to accommodate the installation of these driveways. During the construction phase, the site would include a temporary laydown yard with a trailer and signage. Work at the substation pad is to include installation of foundations, placing equipment and routing both underground and overhead utilities.",
+    "JobValue": "25000000",
+    "File_Date": "@epoch(-3)",
+    "Permit_Type": "Commercial Building Permit",
+    "Permit_SubType": "New",
+    "Use_Type": "Mixed Use",
+    "Owner_Full_Name": "ATC MF NO. 3 LP",
+    "B1_SPECIAL_TEXT": "CoServ Brandon Sandmann Substation",
+    "Addr_No": 15648,
+    "Direction": "N",
+    "Street_Name": "BEACH",
+    "Street_Suffix": "ST",
+    "Zip_Code": 76262
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16140",
+    "B1_WORK_DESC": "Conversion of the existing Dezavala school to the Daggett Montessori School. This includes interior renovations to life-safety, including sprinkler system extension, restroom / accessibility upgrades, and a small administration building addition.",
+    "JobValue": "15000000",
+    "File_Date": "@epoch(-9)",
+    "Permit_Type": "Commercial Building Permit",
+    "Permit_SubType": "Addition",
+    "Use_Type": "Education",
+    "Owner_Full_Name": "Contact withheld",
+    "B1_SPECIAL_TEXT": "De Zavala Elementary School Conversion",
+    "Addr_No": 1419,
+    "Direction": null,
+    "Street_Name": "COLLEGE",
+    "Street_Suffix": "AVE",
+    "Zip_Code": 76104
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16321",
+    "B1_WORK_DESC": "X TEAM /// Refer to PB26-15737 /// Dumpster Enclosure19,352 SF single story neighborhood hospital",
+    "JobValue": "14943076",
+    "File_Date": "@epoch(-3)",
+    "Permit_Type": "Commercial Accessory Structure",
+    "Permit_SubType": "New",
+    "Use_Type": null,
+    "Owner_Full_Name": "FORT WORTH HOUSING FINANCE COR",
+    "B1_SPECIAL_TEXT": "X TEAM ///Emerus Renaissance Heights Hospital",
+    "Addr_No": 2501,
+    "Direction": null,
+    "Street_Name": "MITCHELL",
+    "Street_Suffix": "BLVD",
+    "Zip_Code": 76105
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16322",
+    "B1_WORK_DESC": "X TEAM /// Refer to PB26-15737 Generator Enclosure 19,352 SF single story neighborhood hospital",
+    "JobValue": "14943076",
+    "File_Date": "@epoch(-3)",
+    "Permit_Type": "Commercial Accessory Structure",
+    "Permit_SubType": "New",
+    "Use_Type": null,
+    "Owner_Full_Name": "FORT WORTH HOUSING FINANCE COR",
+    "B1_SPECIAL_TEXT": "X TEAM /// Emerus Renaissance Heights Hospital",
+    "Addr_No": 2501,
+    "Direction": null,
+    "Street_Name": "MITCHELL",
+    "Street_Suffix": "BLVD",
+    "Zip_Code": 76105
+   }
+  },
+  {
+   "attributes": {
+    "Permit_No": "PB26-16077",
+    "B1_WORK_DESC": "X TEAM /// PHASE 1C Refer to PB26-15889 \u2013Bldg 3\r\n Site and Out Buildings\r\nDescription of Work: This project includes new utility and support buildings and site improvements serving the existing 1.2-million-SF manufacturing facility at 1501 Distribution Drive. The work covers a central utility plant (chillers, cooling tower and compressed-air equipment), a hazardous materials storage building, a vehicle repair shop, guardhouses, and an elevated utility bridge connecting the plant to the main building. Additional work includes a refrigerant reclaim area with a storage canopy, foundations and fenced enclosures for bulk gas and helium storage tanks, medium-voltage site power distribution, site utilities, paving, fencing, and the structural, mechanical and electrical work needed to meet operational and code requirements.",
+    "JobValue": "8450000",
+    "File_Date": "@epoch(-10)",
+    "Permit_Type": "Commercial Accessory Structure",
+    "Permit_SubType": "New",
+    "Use_Type": "Other",
+    "Owner_Full_Name": "ALLIANCE WESTPORT NO. 12 LTD",
+    "B1_SPECIAL_TEXT": "X TEAM /// Project Jay - Bldg 3",
+    "Addr_No": 1501,
+    "Direction": null,
+    "Street_Name": "DISTRIBUTION",
+    "Street_Suffix": "DR",
+    "Zip_Code": 76052
+   }
+  }
+ ],
+ "exceededTransferLimit": false
+}

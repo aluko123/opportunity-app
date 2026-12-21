@@ -5,6 +5,7 @@ import {
   QualificationRuleEntity,
   RuleSettingEntity,
   ScoringRuleEntity,
+  TerritoryStateEntity,
   createDataSource,
   createLogger,
   type CcpiProject,
@@ -138,6 +139,43 @@ describe('evaluateProject: qualification rules', () => {
     const r = await evaluate(await setup(), { ...BASE, address: [{ StateProvince: 'TX' }], projectStatus: 'Canceled' });
     expect(r.decision.ruleName).toBe('f3_state_not_enabled');
     expect(r.runs.filter((x) => x.ruleKind === 'qualification_rule').map((x) => x.ruleName)).toEqual(['f3_state_not_enabled']);
+  });
+});
+
+describe('evaluateProject: territory by source', () => {
+  const inState = (state: string): CcpiProject => ({ ...BASE, address: [{ AddressLine1: '1 Main St', City: 'X', StateProvince: state }] });
+  const ruleOf = async (ds: DataSource, project: CcpiProject, source: 'cc' | 'public') =>
+    (await evaluate(ds, project, {}, { source })).decision.ruleName;
+
+  it("a 'cc,public' state is enabled for a ConstructConnect project and for a public project", async () => {
+    const ds = await setup();
+    expect(await ruleOf(ds, inState('MO'), 'cc')).not.toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('MO'), 'public')).not.toBe('f3_state_not_enabled');
+  });
+
+  it("a 'cc' row enables the state only for ConstructConnect, a 'public' row only for public sources", async () => {
+    const ds = await setup();
+    const states = ds.getRepository(TerritoryStateEntity);
+    await states.update({ stateCode: 'AR' }, { source: 'cc' });
+    await states.update({ stateCode: 'TN' }, { source: 'public' });
+    expect(await ruleOf(ds, inState('AR'), 'cc')).not.toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('AR'), 'public')).toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('TN'), 'cc')).toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('TN'), 'public')).not.toBe('f3_state_not_enabled');
+  });
+
+  it('a state that is not enabled (TX) is outside the territory for both sources', async () => {
+    const ds = await setup();
+    expect(await ruleOf(ds, inState('TX'), 'cc')).toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('TX'), 'public')).toBe('f3_state_not_enabled');
+  });
+
+  it('records the states used for the project\'s source in the audit lookups', async () => {
+    const ds = await setup();
+    await ds.getRepository(TerritoryStateEntity).update({ stateCode: 'AR' }, { source: 'cc' });
+    const states = async (source: 'cc' | 'public') => [...((await evaluate(ds, BASE, {}, { source })).lookupValues.enabled_states as string[])].sort();
+    expect(await states('public')).toEqual(['MO', 'TN']);
+    expect(await states('cc')).toEqual(['AR', 'MO', 'TN']);
   });
 });
 

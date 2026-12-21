@@ -8,5 +8,6 @@ export interface ProjectLeadsRequest {
   sortDir: 'asc' | 'desc';
   updatedAfter?: string;
   $expand?: string[];
+  /** stateAbbr may be a string or an array of two-letter codes. */
   filters?: Record<string, unknown>;
 }

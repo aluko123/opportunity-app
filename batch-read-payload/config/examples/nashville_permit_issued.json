@@ -1,0 +1,81 @@
+{
+  "name": "nashville_permit_issued",
+  "input": {
+    "id": "2026090721",
+    "title": "new construction for building 7. ONE-STORY 181,331 SF INDUSTRIAL BUILDING. INCLUDING THE TENANT BUILD TO SUIT ACROSS ENTIRE BUILDING. MAIN OFFICE: 6875 SF, REMOTE OFFICE AT DOCK: 1,025 SF. REMAINDER IS TRI-TEMP STORAGE WAREHOUSE.  IR, OV-FLD. USE AND OCCUPANCY TO BE ESTABLISHED UNDER THIS PERMIT. POC: Gertrude Pieri 615.716.8111 Ext 102. MIP Third Party Review Third Party Review by Carlos Fransen, license #1475282996.",
+    "street": "150 CRESTLINE XING",
+    "city": "NASHVILLE",
+    "state": "TN",
+    "zip": "37209",
+    "lat": 36.18846602,
+    "lon": -86.87434299,
+    "parcel": "08000000200",
+    "value": 24261536.0,
+    "permitType": "Building Commercial - New / Warehouse, Storage S-1",
+    "owner": "Municipal Inspection Partners",
+    "date": "2026-12-16",
+    "dateBasis": "published",
+    "url": "https://services2.arcgis.com/HdTo6HJqh92wn4D8/ArcGIS/rest/services/Building_Permits_Issued_2/FeatureServer/0",
+    "description": "",
+    "status": ""
+  },
+  "output": {
+    "ccpiProjectId": null,
+    "title": "New construction for building 7 - one-story industrial building",
+    "projectValue": 24261536.0,
+    "projectStatus": "Under Construction",
+    "stage": "Contract Award",
+    "squareFootage": 181331,
+    "documentCount": 0,
+    "addendaCount": 0,
+    "projectUrl": null,
+    "ownership": "Private",
+    "contractType": "None Specified",
+    "listDate": "2026-12-16",
+    "singleTradeClassification": null,
+    "details": [
+      {
+        "Type": "Scope",
+        "Details": "new construction for building 7. ONE-STORY 181,331 SF INDUSTRIAL BUILDING. INCLUDING THE TENANT BUILD TO SUIT ACROSS ENTIRE BUILDING. MAIN OFFICE: 6875 SF, REMOTE OFFICE AT DOCK: 1,025 SF. REMAINDER IS TRI-TEMP STORAGE WAREHOUSE.  IR, OV-FLD. USE AND OCCUPANCY TO BE ESTABLISHED UNDER THIS PERMIT. POC: Gertrude Pieri 615.716.8111 Ext 102. MIP Third Party Review Third Party Review by Carlos Fransen, license #1475282996."
+      },
+      {
+        "Type": "Notes",
+        "Details": "Source: Nashville building permits issued (permit 2026090721, Building Commercial - New / Warehouse, Storage S-1, issued 2026-12-16). Permit contact: Municipal Inspection Partners. Parcel 08000000200. Source link: https://services2.arcgis.com/HdTo6HJqh92wn4D8/ArcGIS/rest/services/Building_Permits_Issued_2/FeatureServer/0 Parcel owner per Metro Nashville parcel GIS: 7228 CENTENNIAL BLVD LLC (Denver, CO)."
+      }
+    ],
+    "categories": [
+      {
+        "Name": "Warehouse",
+        "Rank": 1
+      }
+    ],
+    "projectTypes": [
+      {
+        "projectTypeName": "New Construction",
+        "isVertical": true
+      }
+    ],
+    "leedCertificationIntent": null,
+    "documentAcqAvailabilityName": null,
+    "documentAcqAvailabilityId": null,
+    "csiCodes": null,
+    "commenceDate": null,
+    "completionDate": null,
+    "floorsAboveGround": 1,
+    "floorsBelowGround": null,
+    "parkingSpaces": null,
+    "units": null,
+    "address": [
+      {
+        "AddressLine1": "150 Crestline Xing",
+        "City": "Nashville",
+        "StateProvince": "TN",
+        "PostalCode": "37209"
+      }
+    ],
+    "location": {
+      "latitude": 36.18846602,
+      "longitude": -86.87434299
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import type { DataSource } from 'typeorm';
-import { LeadEntity, leadMessageId, methodLogger, type Logger, type PayloadStatus, type Publisher } from '@opportunity-app/shared';
+import { LeadEntity, isFinalLeadStatus, leadKeyOfProject, leadMessageId, methodLogger, projectHash, type CcpiProject, type Logger, type PayloadStatus, type Publisher } from '@opportunity-app/shared';
 import type { Config } from './config.js';
 import type { PayloadRepository } from './payloadRepository.js';
 
@@ -7,7 +7,11 @@ export interface PayloadPublishResult {
   payloadId: number;
   status: PayloadStatus;
   sent: number;
-  skippedExisting: number;
+  /** The lead is in a final status (Converted, Won, Lost, Rejected, Ignored): it is never updated, so nothing is sent. */
+  skippedFinal: number;
+  /** The project has the same hash as the one its lead stored last time: nothing changed, so nothing is sent. */
+  skippedUnchanged: number;
+  /** No way to identify the project: no ccpiProjectId (ConstructConnect), or no title (public). */
   skippedNoId: number;
   failed: number;
 }
@@ -26,7 +30,9 @@ export function publishStatus(sent: number, failed: number): PayloadStatus {
 
 /**
  * Publishes every waiting payload row: one message per project in `results`.
- * Projects already in the lead table, or without a ccpiProjectId, are skipped.
+ * A project is identified by its payload's source: ccpiProjectId for ConstructConnect, address + title for a public source.
+ * Existing leads are sent too (processLead updates them), except a lead in a final status, a project identical to the one its lead stored
+ * (same hash, nothing to update), and a project that cannot be identified.
  */
 export async function publishPayloads(
   cfg: Pick<Config, 'publishStaleMinutes'>,
@@ -53,29 +59,42 @@ export async function publishPayloads(
     result.claimed++;
     const plog = log.child({ payloadId: id });
     const projects = Array.isArray(row.payload?.results) ? row.payload.results : [];
-    const r: PayloadPublishResult = { payloadId: id, status: 'Publishing', sent: 0, skippedExisting: 0, skippedNoId: 0, failed: 0 };
-    plog.debug({ projects: projects.length }, 'Payload claimed: publishing its projects');
+    const r: PayloadPublishResult = { payloadId: id, status: 'Publishing', sent: 0, skippedFinal: 0, skippedUnchanged: 0, skippedNoId: 0, failed: 0 };
+    const isPublic = row.source === 'public';
+    plog.debug({ projects: projects.length, source: row.source }, 'Payload claimed: publishing its projects');
 
     for (const [index, project] of projects.entries()) {
-      const ccpiProjectId = project?.ccpiProjectId;
-      if (typeof ccpiProjectId !== 'number') {
+      const identity = identify(project, isPublic);
+      if (!identity) {
         r.skippedNoId++;
-        plog.warn({ index, projectId: project?.projectId ?? null }, 'Project not sent: it has no ccpiProjectId');
+        plog.warn(
+          { index, projectId: project?.projectId ?? null, source: row.source },
+          isPublic ? 'Project not sent: it has no title to identify it' : 'Project not sent: it has no ccpiProjectId',
+        );
         continue;
       }
       try {
-        if (await leads.existsBy({ ccpiProjectId })) {
-          r.skippedExisting++;
-          plog.info({ ccpiProjectId }, 'Project not sent: lead already exists for this ccpiProjectId');
+        const existing = await leads.findOne({ where: identity.where, select: { id: true, status: true, sourceHashes: true } });
+        if (existing && isFinalLeadStatus(existing.status)) {
+          r.skippedFinal++;
+          plog.info({ [identity.label]: identity.value, leadId: existing.id, status: existing.status }, 'Project not sent: its lead is in a final status and is never updated');
           continue;
         }
-        const messageId = leadMessageId(id, ccpiProjectId);
-        await publisher.send({ messageId, body: { payloadId: id, project, ...(transmissionId && { transmissionId }) } });
+        if (existing?.sourceHashes?.[isPublic ? 'public' : 'cc'] === projectHash(project)) {
+          r.skippedUnchanged++;
+          plog.debug({ [identity.label]: identity.value, leadId: existing.id }, 'Project not sent: unchanged since the last time (same hash)');
+          continue;
+        }
+        const messageId = leadMessageId(id, identity.value);
+        await publisher.send({
+          messageId,
+          body: { payloadId: id, project, ...(transmissionId && { transmissionId }), ...(row.payload.publicSource && { publicSource: row.payload.publicSource }) },
+        });
         r.sent++;
-        plog.debug({ ccpiProjectId, messageId }, 'Message sent to the queue');
+        plog.debug({ [identity.label]: identity.value, messageId, existingLead: existing?.id ?? null }, 'Message sent to the queue');
       } catch (err) {
         r.failed++;
-        plog.error({ ccpiProjectId, err: err instanceof Error ? err.message : String(err) }, 'Message not sent: error while checking the lead or sending');
+        plog.error({ [identity.label]: identity.value, err: err instanceof Error ? err.message : String(err) }, 'Message not sent: error while checking the lead or sending');
       }
     }
 
@@ -92,9 +111,20 @@ export async function publishPayloads(
   }
 
   const totals = result.payloads.reduce(
-    (t, p) => ({ sent: t.sent + p.sent, skipped: t.skipped + p.skippedExisting + p.skippedNoId, failed: t.failed + p.failed }),
+    (t, p) => ({ sent: t.sent + p.sent, skipped: t.skipped + p.skippedFinal + p.skippedUnchanged + p.skippedNoId, failed: t.failed + p.failed }),
     { sent: 0, skipped: 0, failed: 0 },
   );
   log.info({ claimed: result.claimed, notClaimed: result.notClaimed, ...totals }, 'Publish finished: all waiting payloads handled');
   return result;
+}
+
+/** How a project is found in the lead table, and the id used in its message id. Null when it cannot be identified. */
+function identify(project: CcpiProject | undefined, isPublic: boolean) {
+  if (!project) return null;
+  if (isPublic) {
+    const key = leadKeyOfProject(project);
+    return key ? { label: 'publicLeadId', value: key.publicLeadId, where: { dedupeKey: key.dedupeKey } } : null;
+  }
+  const id = project.ccpiProjectId;
+  return typeof id === 'number' ? { label: 'ccpiProjectId', value: id, where: { ccpiProjectId: id } } : null;
 }
