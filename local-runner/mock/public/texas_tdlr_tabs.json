@@ -1,0 +1,9 @@
+{
+  "draw": 1,
+  "recordsTotal": 2,
+  "recordsFiltered": 2,
+  "data": [
+    { "ProjectId": "00000000-0000-0000-0000-000000000101", "ProjectNumber": "TABS2027000101", "DataVersionId": 900001, "ProjectName": "Example Logistics Distribution Center", "ProjectStatus": 3008, "ProjectCreatedOn": "@iso(-2)", "FacilityName": "Example Logistics DC", "City": 1, "County": 2220, "TypeOfWork": 9001, "EstimatedCost": 18500000.0, "EstimatedStartDate": "@iso(40)", "EstimatedEndDate": "@iso(400)" },
+    { "ProjectId": "00000000-0000-0000-0000-000000000102", "ProjectNumber": "TABS2027000102", "DataVersionId": 900001, "ProjectName": "Example Suite Refresh", "ProjectStatus": 3008, "ProjectCreatedOn": "@iso(-3)", "FacilityName": "Example Office", "City": 1, "County": 2220, "TypeOfWork": 9002, "EstimatedCost": 75000.0, "EstimatedStartDate": "@iso(20)", "EstimatedEndDate": "@iso(60)" }
+  ]
+}

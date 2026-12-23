@@ -13,7 +13,7 @@ INSERT INTO territory_state (state_code, source, enabled) VALUES
   ('MO', 'cc,public', true),
   ('AR', 'cc,public', true),
   ('TN', 'cc,public', true),
-  ('TX', 'public', false),
+  ('TX', 'public', true),
   ('GA', 'public', false),
   ('FL', 'public', false),
   ('AZ', 'public', false),

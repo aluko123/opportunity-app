@@ -10,6 +10,11 @@ Everything runs in one process because the in-memory database only exists inside
 
 ```sh
 # from opportunity-app
+# Public fixtures only, with a fake model and in-memory database. No mock server or API key needed.
+npm run local:public
+npm run local:public -- --only nashville_building_permits_issued --dump out.json
+
+# Both ConstructConnect and public sources
 npm run mock-api     # terminal 1: mock ConstructConnect API on :4010
 npm run local        # terminal 2: one run, then exit
 npm run local -- --only nashville_building_permits_issued --state TN --dump out.json
@@ -42,3 +47,15 @@ echo 'LOCAL_DATABASE_URL=postgres://postgres:postgres@localhost:5432/opportunity
 npm run local:pg
 ```
 `LOCAL_DATABASE_URL` must point at localhost; `DATABASE_URL` is ignored for the `local` profile.
+
+## Live public sample
+
+From the repository root, run `npm run live:public -- --only nashville_building_permits_issued --limit 5`.
+This uses CONTACT_EMAIL and ANTHROPIC_API_KEY from local-runner/.env.local and incurs Claude usage.
+Select one enabled structured source or feed. The default is Nashville issued permits.
+The limit (1–10) applies after collection, filtering and deduplication. The first eligible records in collector order are sampled.
+
+The script writes a timestamped JSON file under public-results/ with normalized source records, mapped projects, leads and rule audits.
+It uses the seed rules in a disposable database, calls processLead directly and skips the queue, ConstructConnect and persistent writes.
+Check status before interpreting results. An unmapped file preserves the inputs if processing stops, and partial indicates mapping failures.
+Keep the report private because permit descriptions may contain contact information.

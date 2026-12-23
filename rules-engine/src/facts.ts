@@ -1,6 +1,6 @@
 // Built-in calculations for calculated_field rows with value_source = 'engine'.
 // Fields without a built-in (client_relationship, AI facts, ...) use the caller's overrides, then default_value.
-import type { CcpiProject } from '@opportunity-app/shared';
+import type { CcpiProject, CityCentre } from '@opportunity-app/shared';
 import type { RuleSet } from './ruleSet.js';
 
 /** Values supplied by the caller for engine / ai fields (e.g. AI extraction, client match, or local mock data). */
@@ -14,6 +14,8 @@ export interface FactContext {
   ruleSet: RuleSet;
   /** When the source last returned the project (ConstructConnect: batch_start_time of its payload). */
   sourceSeenAt?: Date;
+  /** The centre of the project's city, used when the project has no coordinates. */
+  cityCentre?: CityCentre;
   now: Date;
   /** Lookup values the calculation used, copied into rule_evaluation.lookup_values. */
   lookups: Record<string, unknown>;
@@ -21,6 +23,15 @@ export interface FactContext {
 
 const norm = (v: unknown) => String(v).trim().toLowerCase();
 const asStrings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Where distance is measured from: the project's coordinates, else the centre of its city, else nothing. */
+function siteOf(c: FactContext): { latitude: number; longitude: number; from: string } | undefined {
+  const loc = c.project.location as { latitude?: number | null; longitude?: number | null } | undefined;
+  if (loc?.latitude != null && loc?.longitude != null) return { latitude: loc.latitude, longitude: loc.longitude, from: 'location' };
+  const centre = c.cityCentre;
+  if (!centre || !Number.isFinite(centre.latitude) || !Number.isFinite(centre.longitude)) return undefined;
+  return { latitude: centre.latitude, longitude: centre.longitude, from: `city centre (${centre.city}, ${centre.state})` };
+}
 
 function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -69,19 +80,22 @@ export const ENGINE_FACTS: Record<string, (c: FactContext) => unknown> = {
     return typeof name === 'string' && name.trim() ? name.trim() : undefined;
   },
 
-  /** Straight-line miles to the nearest active office that has coordinates. */
+  /**
+   * Straight-line miles to the nearest active office that has coordinates, from project.location, or from the centre of the
+   * project's city (input.cityCentre) when it has none. lookups.nearest_office.from says which.
+   */
   distance_miles: (c) => {
-    const loc = c.project.location as { latitude?: number | null; longitude?: number | null } | undefined;
-    if (loc?.latitude == null || loc?.longitude == null) return undefined;
+    const site = siteOf(c);
+    if (!site) return undefined;
     let best: { office: string; miles: number } | undefined;
     for (const o of c.ruleSet.offices) {
       if (o.latitude == null || o.longitude == null) continue;
-      const miles = haversineMiles(loc.latitude, loc.longitude, o.latitude, o.longitude);
+      const miles = haversineMiles(site.latitude, site.longitude, o.latitude, o.longitude);
       if (!best || miles < best.miles) best = { office: o.officeName, miles };
     }
     if (!best) return undefined;
     const miles = Math.round(best.miles * 10) / 10;
-    c.lookups.nearest_office = { office: best.office, miles };
+    c.lookups.nearest_office = { office: best.office, miles, from: site.from };
     return miles;
   },
 

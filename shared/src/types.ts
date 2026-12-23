@@ -13,6 +13,22 @@ export interface ProjectLeadsResponse {
   results: CcpiProject[];
   /** Present on payloads from a public source: which one, and how far to trust it (merge rule M6). */
   publicSource?: PublicSourceMeta;
+  /**
+   * Public payloads only: the centre of each project's city, at the same index as `results` (null when the project has
+   * coordinates or its city was not found). Looked up by the batch; the rules measure distance from it when the project has no
+   * coordinates (M4). Kept out of the project, so a city centre is never shown as the site's position.
+   */
+  cityCentres?: (CityCentre | null)[];
+}
+
+/** The centre of a city (US Census place internal point). */
+export interface CityCentre {
+  /** The place's name as the Census gives it, e.g. "St. Louis". */
+  city: string;
+  /** Two-letter state code. */
+  state: string;
+  latitude: number;
+  longitude: number;
 }
 
 /** Stored with every public payload so processLead knows where the projects came from. */

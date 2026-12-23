@@ -66,16 +66,16 @@ describe('schema in the in-memory database', () => {
   it('loads the territory, the source types by state and the public sources', async () => {
     const ds = await createDataSource({ profile: 'local', dbMode: 'memory', dbSsl: false }, log);
     const states = await ds.getRepository(TerritoryStateEntity).find({ where: { enabled: true } });
-    expect(states.map((s) => `${s.stateCode.trim()}:${s.source}`).sort()).toEqual(['AR:cc,public', 'MO:cc,public', 'TN:cc,public']);
+    expect(states.map((s) => `${s.stateCode.trim()}:${s.source}`).sort()).toEqual(['AR:cc,public', 'MO:cc,public', 'TN:cc,public', 'TX:public']);
     const types = await ds.getRepository(PublicSourceTypeEntity).find();
     expect(types.length).toBe(25);
     expect(new Set(types.map((t) => t.stateCode.trim()))).toEqual(new Set(['MO', 'AR', 'TN', 'TX', 'US']));
     const sources = await ds.getRepository(PublicSourceEntity).find();
-    expect(sources).toHaveLength(14);
+    expect(sources).toHaveLength(15);
     expect(sources.filter((s) => s.enabled).map((s) => s.name).sort()).toEqual([
-      'dallas_building_permits', 'fort_worth_development_permits', 'kansas_city_permits', 'missouri_ded_press_room',
+      'fort_worth_development_permits', 'kansas_city_permits', 'missouri_ded_press_room',
       'nashville_building_permit_applications', 'nashville_building_permits_issued', 'prnewswire_real_estate_rss',
-      'sec_edgar_retail_reits', 'texas_governor_news_page', 'xna_procurements',
+      'sec_edgar_retail_reits', 'texas_governor_news_page', 'texas_tdlr_tabs', 'xna_procurements',
     ]);
     expect(sources.filter((s) => s.kind === 'legistar').every((s) => !s.enabled && /403/.test(s.disabledReason ?? ''))).toBe(true);
     expect((sources.find((s) => s.name === 'dallas_building_permits')!.config as { fields: { id: string } }).fields.id).toBe('permit_number');

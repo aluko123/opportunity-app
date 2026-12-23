@@ -9,6 +9,9 @@ import { loadSkill } from '../src/public/skill.js';
 import { noopTracer } from '../src/public/tracer.js';
 import { log, source } from './helpers/transport.js';
 
+/** The Notes text of a mapped project (details is typed loosely by the generated schema). */
+const notesOf = (p: object) => (((p as { details?: unknown }).details ?? []) as { Type?: string; Details?: string }[]).find((d) => d.Type === 'Notes')?.Details;
+
 const root = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const yaml = readFileSync(root('config/project-intelligence-v2-api.yaml'), 'utf8');
 const schema = buildOutputSchema(yaml);
@@ -128,13 +131,13 @@ describe('mapRecords', () => {
   });
 
   it('records a failure for a record that is still invalid after the retry, and keeps the others', async () => {
-    const llm = new FakeLlmClient({ respond: (_r, _n, recs) => JSON.stringify(recs.map((r) => ({ ...fakeProjectFor(r), listDate: r.id === 'P2' ? 'yesterday' : r.date }))) });
+    const llm = new FakeLlmClient({ respond: (_r, _n, recs) => JSON.stringify(recs.map((r) => ({ ...fakeProjectFor(r), ownership: r.id === 'P2' ? 'Somewhat public' : 'Private' }))) });
     const r = await mapRecords(src, [record(1), record(2)], await ctx(llm), new TokenBudget(1e6));
     expect(llm.calls).toBe(2);
     expect(r.projects.map((p) => p.record.id)).toEqual(['P1']);
     expect(r.failures).toHaveLength(1);
     expect(r.failures[0]).toMatchObject({ record: { id: 'P2' } });
-    expect(r.failures[0]!.error).toMatch(/validation failed after one retry: .*listDate/);
+    expect(r.failures[0]!.error).toMatch(/validation failed after one retry: .*ownership/);
   });
 
   it('treats text that is not a JSON array, or the wrong number of projects, as invalid and retries', async () => {
@@ -166,5 +169,50 @@ describe('mapRecords', () => {
     const p = normalizeProject('nonsense', record(1), src);
     expect(p).toMatchObject({ ccpiProjectId: null, documentCount: 0 });
     expect(schema.validate(p).ok).toBe(true); // an empty project is schema-valid; the pipeline decides what to do with it
+  });
+
+  it('normalizeProject keeps the record location when the answer has no address, so the territory rule sees the state', () => {
+    const news = record(2, { street: '', city: 'Austin', state: 'tx', zip: '' });
+    const p = normalizeProject({ title: 'Tesla expansion', address: [] }, news, src);
+    expect(p.address).toEqual([{ AddressLine1: null, City: 'Austin', StateProvince: 'TX', PostalCode: null }]);
+    expect(schema.validate(p).ok).toBe(true);
+    const given = [{ AddressLine1: '1 Main St', City: 'Austin', StateProvince: 'TX', PostalCode: '78701' }];
+    expect(normalizeProject({ address: given }, news, src).address).toEqual(given);
+    expect(normalizeProject({ address: [] }, record(3, { street: '', city: '', state: '' }), src).address).toEqual([]);
+  });
+
+  it('normalizeProject copies owner and coordinates in code: the record first, then the lookup, never the model', () => {
+    const lookup = { source: 'Metro Nashville parcels (parcel 0800)', parcelId: '0800', owner: 'WAREHOUSE VENTURES, GP', landUse: 'LIGHT MANUFACTURING', lat: 36.15, lon: -86.78 };
+    const answer = { title: 'x', projectRoles: [{ roleName: 'Owner', companyName: 'Made Up LLC' }, { roleName: 'Architect', companyName: 'Studio A' }], location: { latitude: 1, longitude: 2 } };
+
+    // The permit names no owner and has no coordinates: the parcel register fills both, and the notes say where they came from.
+    const fromLookup = normalizeProject(answer, record(4, { owner: '', contact: 'jo smith', lat: null, lon: null, lookup }), src);
+    expect(fromLookup.projectRoles).toEqual([{ roleName: 'Owner', companyName: 'WAREHOUSE VENTURES, GP' }, { roleName: 'Architect', companyName: 'Studio A' }]);
+    expect(fromLookup.location).toEqual({ latitude: 36.15, longitude: -86.78 });
+    expect(notesOf(fromLookup)).toContain('Looked up: owner, coordinates, land use "LIGHT MANUFACTURING" from Metro Nashville parcels (parcel 0800).');
+    expect(schema.validate(fromLookup).ok).toBe(true);
+
+    // The permit names its owner and has coordinates: those win over the parcel register.
+    const stated = normalizeProject(answer, record(5, { owner: 'KDR Development', lat: 32.6, lon: -97.3, lookup: { ...lookup, owner: 'SAADE BROTHERS DEV CORP' } }), src);
+    expect((stated.projectRoles as unknown[])[0]).toEqual({ roleName: 'Owner', companyName: 'KDR Development' });
+    expect(stated.location).toEqual({ latitude: 32.6, longitude: -97.3 });
+    expect(notesOf(stated)).toContain('Looked up: land use "LIGHT MANUFACTURING"');
+
+    // Facts the source states are copied as stated, whatever the model answered; roles the source names replace the model's.
+    const tabs = normalizeProject(
+      { ...answer, projectValue: 1, listDate: '1999-01-01', squareFootage: 5, commenceDate: '2030-01-01', projectRoles: [{ roleName: 'Architect', companyName: 'Guess LLC' }, { roleName: 'Engineer', companyName: 'Kept PE' }] },
+      record(7, { value: 8_000_000, date: '2026-12-21', squareFeet: 19269, units: 12.4, startDate: '2027-02-08', endDate: '2028-06-08', owner: 'TRINITY BANK N A', architect: 'MODUS Architecture', contractor: 'Hill & Wilkinson', tenant: 'Club Car Wash' }),
+      src,
+    );
+    expect(tabs).toMatchObject({ projectValue: 8_000_000, listDate: '2026-12-21', squareFootage: 19269, units: 12, commenceDate: '2027-02-08', completionDate: '2028-06-08' });
+    expect(tabs.projectRoles).toEqual([
+      { roleName: 'Owner', companyName: 'TRINITY BANK N A' }, { roleName: 'Contractor', companyName: 'Hill & Wilkinson' },
+      { roleName: 'Architect', companyName: 'MODUS Architecture' }, { roleName: 'Tenant', companyName: 'Club Car Wash' }, { roleName: 'Engineer', companyName: 'Kept PE' },
+    ]);
+    expect(schema.validate(tabs).ok).toBe(true);
+
+    // Nothing stated or looked up: the model's answer stays (news items).
+    const none = normalizeProject(answer, record(6, { owner: '', lat: null, lon: null }), src);
+    expect(none.projectRoles).toEqual(answer.projectRoles);
   });
 });

@@ -204,7 +204,7 @@ export async function processLead(
     payloadId: message.payloadId,
   };
   const evaluate = (project: CcpiProject) =>
-    evaluateProject(ruleSet, { project, source, sourceSeenAt: payload.batchStartTime, facts: options.facts?.(project), now }, baseLog);
+    evaluateProject(ruleSet, { project, source, sourceSeenAt: payload.batchStartTime, facts: options.facts?.(project), cityCentre: message.cityCentre, now }, baseLog);
 
   for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt++) {
     const existing = await findExisting(ds, source, ccpiProjectId, key);

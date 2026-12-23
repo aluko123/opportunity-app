@@ -56,11 +56,10 @@ const cfgFor = (env: Record<string, string> = {}) => config({ CC_BASE_URL: base,
 describe('territory', () => {
   it("'cc' calls ConstructConnect only, 'public' the public sources only, 'cc,public' both; states that are not enabled are not called", async () => {
     const t = await setupPublic();
-    expect(await loadTerritory(t.ds, log)).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN'] });
+    expect(await loadTerritory(t.ds, log)).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN', 'TX'] });
     await t.ds.query(`UPDATE territory_state SET source = 'cc' WHERE state_code = 'AR'`);
     await t.ds.query(`UPDATE territory_state SET source = 'public' WHERE state_code = 'MO'`);
     await t.ds.query(`UPDATE territory_state SET enabled = false WHERE state_code = 'TN'`);
-    await t.ds.query(`UPDATE territory_state SET enabled = true WHERE state_code = 'TX'`); // TX is a 'public' row
     expect(await loadTerritory(t.ds, log)).toEqual({ ccStates: ['AR'], publicStates: ['MO', 'TX'] });
     await t.ds.query('UPDATE territory_state SET enabled = false');
     expect(await loadTerritory(t.ds, log)).toEqual({ ccStates: [], publicStates: [] });
@@ -73,7 +72,7 @@ describe('runJob', () => {
     const pub = new RecordingPublisher();
     const r = await runJob(cfgFor(), t.ds, pub, log, 'tx-1', { publicDeps: async () => t.deps(publicTransport()) });
     expect(r.exitCode).toBe(0);
-    expect(r.territory).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN'] });
+    expect(r.territory).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN', 'TX'] });
 
     expect(ccBodies[0]!.filters).toEqual({ stateAbbr: ['AR', 'MO', 'TN'] }); // all enabled states in one go
     expect(events.indexOf('cc:request')).toBeLessThan(events.indexOf('public:fetch'));
@@ -158,10 +157,10 @@ function loadConfigNoKey() {
 }
 
 describe('territory data', () => {
-  it('ships MO, AR and TN as cc,public and TX disabled', async () => {
+  it('ships MO, AR and TN as cc,public and TX as public', async () => {
     const t = await setupPublic();
     const rows = await t.ds.getRepository(TerritoryStateEntity).find({ order: { stateCode: 'ASC' } });
-    expect(rows.map((r) => `${r.stateCode.trim()}:${r.source}:${r.enabled}`)).toEqual(['AR:cc,public:true', 'AZ:public:false', 'CA:public:false', 'FL:public:false', 'GA:public:false', 'MO:cc,public:true', 'TN:cc,public:true', 'TX:public:false']);
+    expect(rows.map((r) => `${r.stateCode.trim()}:${r.source}:${r.enabled}`)).toEqual(['AR:cc,public:true', 'AZ:public:false', 'CA:public:false', 'FL:public:false', 'GA:public:false', 'MO:cc,public:true', 'TN:cc,public:true', 'TX:public:true']);
     expect((await t.ds.getRepository(PublicSourceEntity).find()).filter((s) => s.stateCode.trim() === 'TX').every((s) => s.name.length > 0)).toBe(true);
   });
 });

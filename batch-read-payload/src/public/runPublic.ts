@@ -1,5 +1,6 @@
 // The public sources of one run. For each enabled source (its state is enabled for public sources, or it is national):
-//   collect (code, or the agent for kind "agent") -> change check -> pre-filter -> map with Claude -> validate -> store in `payload` (source 'public').
+//   collect (code, or the agent for kind "agent") -> change check -> pre-filter -> look up missing owners and coordinates (code)
+//   -> map with Claude -> validate -> store in `payload` (source 'public').
 // The payload has the same shape as a ConstructConnect page (`results`), so publish -> queue -> processLead -> rules run unchanged.
 // A failing source never stops the others: failures are counted per source, and two in a row raise an admin alert.
 import { createHash } from 'node:crypto';
@@ -10,6 +11,7 @@ import type { PayloadRepository } from '../payloadRepository.js';
 import { COLLECTORS } from './collectors/index.js';
 import type { PublicDeps } from './deps.js';
 import { GuardedFetcher } from './fetcher.js';
+import { lookUpCityCentres, lookUpFacts, type CityCentreStats, type LookupStats } from './lookup.js';
 import { TokenBudget, mapRecords, type MapperContext } from './mapper.js';
 import { loadPrefilterRules, prefilter } from './prefilter.js';
 import { addDays, isoDay, type RawRecord } from './records.js';
@@ -23,6 +25,10 @@ export interface SourceSummary {
   kept: number;
   skipped: number;
   skippedByReason: Record<string, number>;
+  /** What the lookups found; null when lookups are off or nothing was left to look up. */
+  lookups: LookupStats | null;
+  /** City centres found for projects without coordinates; null when lookups are off or nothing was mapped. */
+  cityCentres: CityCentreStats | null;
   failures: string[];
   tokensIn: number;
   tokensOut: number;
@@ -101,6 +107,8 @@ export async function runPublicSources(opts: PublicRunOptions, baseLog: Logger):
     let unchanged = 0;
     let kept = 0;
     let payloadId: number | null = null;
+    let lookups: LookupStats | null = null;
+    let cityCentres: CityCentreStats | null = null;
     const budget = new TokenBudget(cfg.llm.maxTokensPerRun);
 
     try {
@@ -144,6 +152,11 @@ export async function runPublicSources(opts: PublicRunOptions, baseLog: Logger):
           toMap.push(f);
         }
 
+        // Public registers fill what the records leave out (owner, coordinates, land use), before Claude sees them.
+        if (pub.lookups && toMap.length > 0) {
+          lookups = await deps.tracer.span('lookup', { source: source.name, records: toMap.length }, () => lookUpFacts(source, toMap.map((f) => f.item), fetcher, slog));
+        }
+
         // Claude maps what is left.
         const mapped = toMap.length > 0 ? await mapRecords(source, toMap.map((f) => f.item), { ...mapper, log: slog }, budget) : null;
         for (const f of mapped?.failures ?? []) failures.push(`item ${f.record.id}: ${f.error}`);
@@ -151,11 +164,18 @@ export async function runPublicSources(opts: PublicRunOptions, baseLog: Logger):
 
         // Store the valid projects as one payload (same shape as a ConstructConnect page).
         if (mapped && mapped.projects.length > 0) {
+          const results = mapped.projects.map((p) => p.project);
+          // Projects still without coordinates: the centre of their city, for the distance rule (kept beside the project).
+          const centres = pub.lookups
+            ? await deps.tracer.span('city_centres', { source: source.name, projects: results.length }, () => lookUpCityCentres(results, fetcher, slog))
+            : null;
+          cityCentres = centres?.stats ?? null;
           const payload: ProjectLeadsResponse = {
             totalRowCount: mapped.projects.length,
             rowsReturned: mapped.projects.length,
-            results: mapped.projects.map((p) => p.project),
+            results,
             publicSource: { id: source.id, name: source.name, kind: source.kind, stateCode: source.stateCode.trim(), quality: source.quality, windowDays: pub.windowDays },
+            ...(centres?.centres.some(Boolean) && { cityCentres: centres.centres }),
           };
           payloadId = await payloads.insert(payload, 'public', batchStart);
           const hashes = new Map(toMap.map((f) => [f.item.id, f.hash]));
@@ -194,7 +214,7 @@ export async function runPublicSources(opts: PublicRunOptions, baseLog: Logger):
       itemsKept: kept, itemsSkipped: skipped, failures, llmTokensIn: budget.inputTokens, llmTokensOut: budget.outputTokens, durationMs,
     });
     const summary: SourceSummary = {
-      source: source.name, status: failed ? 'failed' : 'ok', found, unchanged, kept, skipped, skippedByReason, failures,
+      source: source.name, status: failed ? 'failed' : 'ok', found, unchanged, kept, skipped, skippedByReason, lookups, cityCentres, failures,
       tokensIn: budget.inputTokens, tokensOut: budget.outputTokens, payloadId, durationMs, alerted,
     };
     sl[failed ? 'warn' : 'info'](

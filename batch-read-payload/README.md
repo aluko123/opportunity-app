@@ -32,7 +32,7 @@ VALUES (floor(random()*2000000000)::int + 1, 'memphis_permits', 'Building permit
         '{"date_field":"issued_date","default_state":"TN","default_city":"Memphis","fields":{"id":"permit_id","title":"description","value":"valuation","date":"issued_date","permit_type":["permit_type"],"owner_or_contractor":"contractor","address":{"street":"address","zip":"zip"}}}', true);
 ```
 
-`config` holds what is specific to the source: the field mapping (`fields`), `date_field`, keywords, `link_pattern`, `places` and so on (see `db/public_sources_data.sql` for each kind). It runs when its `state_code` is enabled for public sources in `territory_state` (`US` = national, runs when any state is). To stop a source set `enabled = false` and fill `disabled_reason`.
+`config` holds what is specific to the source: the field mapping (`fields`; `title` may list columns, the first with a value wins; `address` may be `street` + `city_state_zip` for a "City, ST 12345" column), `date_field`, `where` (Socrata: an extra SoQL filter), keywords, `link_pattern`, `places` and so on (see `db/public_sources_data.sql` for each kind). It runs when its `state_code` is enabled for public sources in `territory_state` (`US` = national, runs when any state is). To stop a source set `enabled = false` and fill `disabled_reason`.
 
 ## Agent sources (the hybrid)
 
@@ -89,6 +89,7 @@ Measured with the fixture data and the small model (`claude-haiku-5-5`): 44 reco
 | `PUBLIC_SOURCES_MODE` | `fixture` with the in-memory database, `live` otherwise | `live` is refused with the in-memory database; `fixture` is refused outside local |
 | `PUBLIC_ONLY`, `ONLY_STATES` | | comma lists (same as `--only`, `--state`) |
 | `PUBLIC_CONCURRENCY`, `PUBLIC_MIN_INTERVAL_SECONDS`, `PUBLIC_TIMEOUT_MS`, `PUBLIC_MAX_RETRIES` | 2, 1, 30000, 2 | |
+| `PUBLIC_LOOKUPS` | `on` for live runs, `off` with fixtures | `on` / `off`: look up missing owners, coordinates and land use in county parcel registers (`config.parcel_lookup` of a source) and the US Census geocoder, after the pre-filter; after mapping, the centre of the city of each project still without coordinates (US Census TIGERweb places, one request per state), stored beside the project in the payload (`cityCentres`) so the distance rule can use it (`src/public/lookup.ts`) |
 | `ALERT_AFTER_FAILURES`, `ADMIN_ALERT_TARGET` | 2, `console` | `file:<path>` writes one JSON line per alert |
 | `SKILL_PATH`, `API_YAML_PATH`, `EXAMPLES_DIR` | files in this package | |
 | `PUBLISH_STALE_MINUTES`, `LOG_LEVEL` | 30, `debug` (`info` in prod) | |

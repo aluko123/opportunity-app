@@ -6,6 +6,11 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
+    "./diagnostics": {
+      "source": "./src/public/diagnostics.ts",
+      "types": "./dist/public/diagnostics.d.ts",
+      "default": "./dist/public/diagnostics.js"
+    },
     ".": {
       "source": "./src/index.ts",
       "types": "./dist/index.d.ts",

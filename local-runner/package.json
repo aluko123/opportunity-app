@@ -10,9 +10,10 @@
     "build": "echo 'local-runner is not built; it runs from source'",
     "lint": "eslint .",
     "test": "vitest run",
-    "local": "APP_PROFILE=local tsx --conditions=source --env-file-if-exists=.env.local src/main.ts",
-    "local:pg": "LOCAL_DB=postgres APP_PROFILE=local tsx --conditions=source --env-file-if-exists=.env.local src/main.ts",
-    "mock-api": "APP_PROFILE=local tsx --conditions=source mock/mock-api.ts"
+    "local:public": "LOCAL_PUBLIC_FIXTURES=1 LOCAL_DB=memory PUBLIC_SOURCES_MODE=fixture LLM_PROVIDER=fake npm run local --",
+    "local": "APP_PROFILE=local node --import tsx --conditions=source --env-file-if-exists=.env.local src/main.ts",
+    "local:pg": "LOCAL_DB=postgres APP_PROFILE=local node --import tsx --conditions=source --env-file-if-exists=.env.local src/main.ts",
+    "mock-api": "APP_PROFILE=local node --import tsx --conditions=source mock/mock-api.ts"
   },
   "dependencies": {
     "@opportunity-app/shared": "0.1.0",

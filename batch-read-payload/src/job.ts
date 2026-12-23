@@ -10,6 +10,8 @@ import { publishPayloads, type PublishResult } from './publish.js';
 import { loadTerritory, type Territory } from './territory.js';
 
 export interface RunJobOptions {
+  /** Skip ConstructConnect collection for isolated public fixture runs. */
+  skipConstructConnect?: boolean;
   /**
    * Builds what the public sources need (Claude, the skill file, the schema). Called only when a state is enabled for public
    * sources, so a missing key fails the run with a clear message and a ConstructConnect-only run needs none of it.
@@ -51,11 +53,13 @@ export async function runJob(
   const repo = new PayloadRepository(ds, baseLog);
   const territory = await loadTerritory(ds, baseLog, cfg.onlyStates);
 
+  if (options.skipConstructConnect) territory.ccStates = [];
   let batch: BatchResult;
   if (territory.ccStates.length > 0) {
     batch = await runBatch(cfg, new ConstructConnectClient(cfg, baseLog), repo, baseLog, territory.ccStates);
   } else {
-    log.warn('No state is enabled for ConstructConnect: it is not called');
+    if (options.skipConstructConnect) log.info('Skipping ConstructConnect for public fixtures');
+    else log.warn('No state is enabled for ConstructConnect: it is not called');
     const now = new Date();
     batch = { pages: 0, projects: 0, payloadIds: [], batchStart: now, batchEnd: now };
   }

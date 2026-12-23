@@ -164,17 +164,23 @@ describe('evaluateProject: territory by source', () => {
     expect(await ruleOf(ds, inState('TN'), 'public')).not.toBe('f3_state_not_enabled');
   });
 
-  it('a state that is not enabled (TX) is outside the territory for both sources', async () => {
+  it('a state that is not enabled (GA) is outside the territory for both sources', async () => {
+    const ds = await setup();
+    expect(await ruleOf(ds, inState('GA'), 'cc')).toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('GA'), 'public')).toBe('f3_state_not_enabled');
+  });
+
+  it('TX is enabled for public sources only', async () => {
     const ds = await setup();
     expect(await ruleOf(ds, inState('TX'), 'cc')).toBe('f3_state_not_enabled');
-    expect(await ruleOf(ds, inState('TX'), 'public')).toBe('f3_state_not_enabled');
+    expect(await ruleOf(ds, inState('TX'), 'public')).not.toBe('f3_state_not_enabled');
   });
 
   it('records the states used for the project\'s source in the audit lookups', async () => {
     const ds = await setup();
     await ds.getRepository(TerritoryStateEntity).update({ stateCode: 'AR' }, { source: 'cc' });
     const states = async (source: 'cc' | 'public') => [...((await evaluate(ds, BASE, {}, { source })).lookupValues.enabled_states as string[])].sort();
-    expect(await states('public')).toEqual(['MO', 'TN']);
+    expect(await states('public')).toEqual(['MO', 'TN', 'TX']);
     expect(await states('cc')).toEqual(['AR', 'MO', 'TN']);
   });
 });
@@ -226,6 +232,19 @@ describe('evaluateProject: engine facts', () => {
     });
     expect(r.derived.distance_miles).toBeLessThan(1);
     expect(r.lookupValues).toMatchObject({ enabled_states: ['MO', 'AR', 'TN'], nearest_office: { office: 'Kansas City, MO' } });
+  });
+
+  it('measures from the city centre only when the project has no coordinates', async () => {
+    const ruleSet = await loadRuleSet(await setup(), log, NOW);
+    const nashville = { city: 'Nashville', state: 'TN', latitude: 36.1721781, longitude: -86.7846022 };
+    const noCoords = { ...BASE, location: undefined } as CcpiProject;
+    const r = evaluateProject(ruleSet, { project: noCoords, source: 'public', cityCentre: nashville, now: NOW }, log);
+    expect(r.lookupValues).toMatchObject({ nearest_office: { from: 'city centre (Nashville, TN)' } });
+    expect(r.derived.distance_miles).toBeGreaterThan(100);
+    expect(evaluateProject(ruleSet, { project: noCoords, source: 'public', now: NOW }, log).derived.distance_miles).toBeNull();
+    const own = evaluateProject(ruleSet, { project: BASE, source: 'public', cityCentre: nashville, now: NOW }, log);
+    expect(own.lookupValues).toMatchObject({ nearest_office: { from: 'location' } }); // the project's own coordinates win
+    expect(own.derived.distance_miles).toBeLessThan(5);
   });
 
   it('uses the mixed use tier and the sector default', async () => {

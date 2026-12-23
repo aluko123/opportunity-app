@@ -90,6 +90,16 @@ describe('a public project creates a lead of its own', () => {
     expect(lead.ruleDecisionId).toBe(ev.id);
   });
 
+  it('without coordinates, the city centre from the message gives the distance and the nearest office', async () => {
+    const { ds, leads, evaluations } = await setup();
+    const cityCentre = { city: 'Kansas City', state: 'MO', latitude: 39.1251553, longitude: -94.5503133 };
+    await processLead(ds, { payloadId: 2, project: publicProject({ location: null }), publicSource: SOURCE.record, cityCentre } satisfies LeadMessage, log);
+    const lead = await leads.findOneByOrFail({ dedupeKey: KEY.dedupeKey });
+    const ev = await evaluations.findOneByOrFail({ leadId: lead.id });
+    expect(ev.lookupValues).toMatchObject({ nearest_office: { office: 'Kansas City, MO', from: 'city centre (Kansas City, MO)' } });
+    expect(lead.nearestOffice).toBe('Kansas City, MO');
+  });
+
   it('is judged as a public item: a state enabled only for ConstructConnect would exclude it', async () => {
     const { ds, leads } = await setup();
     await ds.query(`UPDATE territory_state SET source = 'cc' WHERE state_code = 'TN'`);

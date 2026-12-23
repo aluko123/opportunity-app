@@ -1,4 +1,4 @@
-import { methodLogger, territoryCovers, type CcpiProject, type Logger, type RuleAction, type RuleKind, type RuleOutcome } from '@opportunity-app/shared';
+import { methodLogger, territoryCovers, type CcpiProject, type CityCentre, type Logger, type RuleAction, type RuleKind, type RuleOutcome } from '@opportunity-app/shared';
 import type { CompiledExpression } from './expressions.js';
 import { ENGINE_FACTS, type FactContext, type FactOverrides } from './facts.js';
 import type { CompiledQualificationRule, RuleSet } from './ruleSet.js';
@@ -23,6 +23,8 @@ export interface EvaluationInput {
   sourceSeenAt?: Date;
   /** Values for engine / ai fields that the engine cannot calculate itself. */
   facts?: FactOverrides;
+  /** Where distance is measured from when the project has no coordinates (M4: "or the city centre"). */
+  cityCentre?: CityCentre;
   now?: Date;
 }
 
@@ -87,7 +89,7 @@ export function evaluateProject(ruleSet: RuleSet, input: EvaluationInput, baseLo
   const scores: Record<string, number> = {};
   const ctx = { project: input.project, derived, settings, ref, scores };
   const lookups: Record<string, unknown> = { enabled_states: enabledStates };
-  const factCtx: FactContext = { project: input.project, source: input.source, derived, settings, ruleSet, sourceSeenAt: input.sourceSeenAt, now, lookups };
+  const factCtx: FactContext = { project: input.project, source: input.source, derived, settings, ruleSet, sourceSeenAt: input.sourceSeenAt, cityCentre: input.cityCentre, now, lookups };
   const runs: RuleRun[] = [];
   const ccpiProjectId = input.project.ccpiProjectId;
 
