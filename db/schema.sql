@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS lead (
   payload_id                     INTEGER          REFERENCES payload (id),
   priority                       TEXT,                           -- not set yet
   project_desc                   TEXT,                           -- not set yet
-  nearest_office                 TEXT,                           -- office_location.office_name closest to the site (M4); null when the site has no coordinates. Groups the weekly cap (P2); never sent to Pipedrive
+  nearest_office                 TEXT,                           -- office_location.office_name closest to the site (M4), from its coordinates or else the centre of its city (Census places, looked up by the batch); null when neither is known. Groups the weekly cap (P2); never sent to Pipedrive
   -- Weekly Pipedrive push (Engine ID in Pipedrive = id). Existing databases: db/migrations/001_lead_push_columns.sql
   pipedrive_lead_id              TEXT,                           -- Pipedrive Lead id (a UUID string)
   push_status                    TEXT             NOT NULL DEFAULT 'NotPushed' CHECK (push_status IN ('NotPushed', 'Pushing', 'Pushed', 'Failed', 'Review')),
@@ -350,7 +350,7 @@ CREATE TABLE IF NOT EXISTS public_source (
   source_type     TEXT        NOT NULL,                               -- public_source_type.source_type
   state_code      CHAR(2)     NOT NULL,                               -- MO, AR, TN, TX or US (national)
   area            TEXT,
-  kind            TEXT        NOT NULL CHECK (kind IN ('arcgis', 'socrata', 'legistar', 'edgar', 'rss', 'page_check', 'agent')),
+  kind            TEXT        NOT NULL CHECK (kind IN ('arcgis', 'socrata', 'legistar', 'edgar', 'rss', 'page_check', 'agent', 'tabs')),
   method          TEXT,                                               -- api, rss or page_check
   url             TEXT,
   quality         TEXT        NOT NULL CHECK (quality IN ('record', 'news', 'social')),  -- merge rank M6: record (owner, city, permit) > news > social

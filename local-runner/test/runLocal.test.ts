@@ -31,11 +31,11 @@ describe('runLocal (end to end: territory -> ConstructConnect + public fixtures 
     expect(enabled).toBeGreaterThan(0);
     expect(enabled).toBeLessThan(60);
     expect(r.job.batch.projects).toBe(enabled);
-    expect(r.job.territory).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN'] });
+    expect(r.job.territory).toEqual({ ccStates: ['AR', 'MO', 'TN'], publicStates: ['AR', 'MO', 'TN', 'TX'] });
 
     // Public sources of those states, read from the fixtures
     const names = r.job.publicRun!.sources.map((s) => s.source);
-    expect(names).toEqual(['kansas_city_permits', 'missouri_ded_press_room', 'nashville_building_permit_applications', 'nashville_building_permits_issued', 'prnewswire_real_estate_rss', 'sec_edgar_retail_reits', 'xna_procurements']);
+    expect(names).toEqual(['fort_worth_development_permits', 'kansas_city_permits', 'missouri_ded_press_room', 'nashville_building_permit_applications', 'nashville_building_permits_issued', 'prnewswire_real_estate_rss', 'sec_edgar_retail_reits', 'texas_governor_news_page', 'texas_tdlr_tabs', 'xna_procurements']);
     expect(r.job.publicRun!.sources.every((s) => s.status === 'ok')).toBe(true);
     const publicKept = r.job.publicRun!.sources.reduce((n, s) => n + s.kept, 0);
     expect(publicKept).toBeGreaterThan(10);
@@ -47,6 +47,14 @@ describe('runLocal (end to end: territory -> ConstructConnect + public fixtures 
     expect(r.job.published.payloads.every((p) => p.status === 'Published')).toBe(true);
     expect(r.evaluationDetails).toBeGreaterThan(r.leads * 76); // 33 calculated fields + 43 scoring rules + the qualification rules run
     expect(Object.keys(r.leadStatuses).every((s) => ['Stop', 'Early', 'Research', 'Send'].includes(s))).toBe(true);
+  });
+
+  it('runs public fixtures without a reachable ConstructConnect server', async () => {
+    const r = await runLocal(env({ LOCAL_PUBLIC_FIXTURES: '1', CC_BASE_URL: 'http://localhost:1', PUBLIC_ONLY: 'nashville_building_permits_issued' }), 'silent');
+    expect(r.exitCode).toBe(0);
+    expect(r.job.batch.pages).toBe(0);
+    expect(r.leadSources.public).toBeGreaterThan(0);
+    expect(r.leads).toBe(r.leadSources.public);
   });
 
   it('--state limits the run to one state and --only to one public source', async () => {

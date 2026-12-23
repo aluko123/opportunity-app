@@ -1,4 +1,4 @@
-import type { CcpiProject, PublicSourceMeta } from '../types.js';
+import type { CcpiProject, CityCentre, PublicSourceMeta } from '../types.js';
 
 /** Default queue name. Namespace: sbns-oie-<env>. */
 export const LEAD_QUEUE_NAME = 'sbq-project-leads';
@@ -11,6 +11,8 @@ export interface LeadMessage {
   transmissionId?: string;
   /** Set for a project from a public source: which one, and how far to trust it (merge rule M6). */
   publicSource?: PublicSourceMeta;
+  /** The centre of the project's city, when the project has no coordinates (ProjectLeadsResponse.cityCentres). */
+  cityCentre?: CityCentre;
 }
 
 export interface OutgoingMessage {

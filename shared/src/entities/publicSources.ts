@@ -25,7 +25,7 @@ export const PublicSourceTypeEntity = new EntitySchema<PublicSourceType>({
   },
 });
 
-export type SourceKind = 'arcgis' | 'socrata' | 'legistar' | 'edgar' | 'rss' | 'page_check' | 'agent';
+export type SourceKind = 'arcgis' | 'socrata' | 'legistar' | 'edgar' | 'rss' | 'page_check' | 'agent' | 'tabs';
 export type SourceQuality = 'record' | 'news' | 'social';
 
 export interface PublicSource {

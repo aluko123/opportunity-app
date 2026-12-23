@@ -38,6 +38,8 @@ export interface PublicSourcesConfig {
   examplesDir: string;
   /** Run only these sources (names), for testing one source. */
   only?: string[];
+  /** Look up missing owners and coordinates in public registers (lookup.ts). Default: on for live runs, off with fixtures. */
+  lookups: boolean;
   /** Sources processed at the same time. */
   concurrency: number;
   /** Pause between two requests to the same host. */
@@ -143,6 +145,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       apiYamlPath: env.API_YAML_PATH || inPackage('config/project-intelligence-v2-api.yaml'),
       examplesDir: env.EXAMPLES_DIR || inPackage('config/examples'),
       only: csv(env.PUBLIC_ONLY),
+      lookups: onOff(env, 'PUBLIC_LOOKUPS', mode === 'live'),
       concurrency: positiveInt(env, 'PUBLIC_CONCURRENCY', 2),
       minIntervalSeconds: Number(env.PUBLIC_MIN_INTERVAL_SECONDS ?? 1),
       requestTimeoutMs: positiveInt(env, 'PUBLIC_TIMEOUT_MS', 30_000),
@@ -171,6 +174,13 @@ const csv = (v: string | undefined): string[] | undefined => {
   const list = (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return list.length > 0 ? list : undefined;
 };
+
+function onOff(env: Record<string, string | undefined>, name: string, fallback: boolean): boolean {
+  const v = env[name];
+  if (v === undefined || v === '') return fallback;
+  if (v === 'on' || v === 'off') return v === 'on';
+  throw new Error(`${name} must be "on" or "off", got "${v}"`);
+}
 
 export function parseModelMap(raw: string | undefined): { default: string; escalate: string; agent: string } {
   const fallback = { default: 'claude-haiku-5-5', escalate: 'claude-sonnet-5-5', agent: 'claude-sonnet-5-5' };

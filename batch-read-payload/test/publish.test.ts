@@ -101,6 +101,16 @@ describe('publishPayloads', () => {
       expect(pub.sent[0]!.body).toMatchObject({ payloadId: id, transmissionId: 'tx-9', publicSource: META });
     });
 
+    it('sends the city centre stored for a project with it, and none for a project without one', async () => {
+      const { ds, payloads } = await setup();
+      const centre = { city: 'Nashville', state: 'TN', latitude: 36.17, longitude: -86.78 };
+      await payloads.insert({ ...page([permit(1), permit(2)]), publicSource: META, cityCentres: [centre, null] }, 'public', new Date());
+      const pub = new RecordingPublisher();
+      await publishPayloads(cfg, ds, payloads, pub, log);
+      expect(pub.sent[0]!.body.cityCentre).toEqual(centre);
+      expect(pub.sent[1]!.body).not.toHaveProperty('cityCentre');
+    });
+
     it('a public project with no ccpiProjectId is not "missing an id"; one with no title is skipped', async () => {
       const { ds, payloads } = await setup();
       await payloads.insert({ ...page([permit(1), { ccpiProjectId: null, title: '', address: [] }]), publicSource: META }, 'public', new Date());

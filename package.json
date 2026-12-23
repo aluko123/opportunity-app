@@ -19,6 +19,8 @@
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
     "mock-api": "npm run mock-api -w local-runner",
+    "live:public": "node --import tsx --conditions=source --env-file-if-exists=local-runner/.env.local local-runner/src/liveSample.ts",
+    "local:public": "npm run local:public -w local-runner --",
     "local": "npm run local -w local-runner --",
     "local:pg": "npm run local:pg -w local-runner --",
     "check:claude": "npm run check:claude -w batch-read-payload --"

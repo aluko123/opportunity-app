@@ -67,7 +67,11 @@ export async function runLocal(env: NodeJS.ProcessEnv = process.env, logLevel?: 
     // Public sources: fixture files with the in-memory database; the real sites with LOCAL_DB=postgres (unless PUBLIC_SOURCES_MODE=fixture).
     const transport = cfg.publicSources.mode === 'fixture' ? await createFixtureTransport(db) : undefined;
     const secrets = new EnvSecretProvider(env);
-    const job = await runJob(cfg, db, queue, rootLog, transmissionId, { publicDeps: () => createPublicDeps(cfg, secrets, rootLog, { transport }) });
+    const publicFixtures = env.LOCAL_PUBLIC_FIXTURES === '1';
+    const job = await runJob(cfg, db, queue, rootLog, transmissionId, {
+      skipConstructConnect: publicFixtures,
+      publicDeps: () => createPublicDeps(cfg, secrets, rootLog, { transport }),
+    });
 
     await queue.drain();
     log.info(
@@ -102,7 +106,9 @@ export async function runLocal(env: NodeJS.ProcessEnv = process.env, logLevel?: 
     const evaluationDetails = await db.getRepository(RuleEvaluationDetailEntity).count();
     log.info({ leads, leadSources, leadStatuses, evaluations, evaluationDetails }, 'Lead table and rules audit: lead count per source and status, evaluations and rule rows stored');
 
-    const exitCode = job.exitCode === 0 && queue.deadLetters.length === 0 ? 0 : 1;
+    const fixtureError = publicFixtures && (!job.publicRun?.sources.length || job.publicRun.sources.some((s) => s.status === 'failed'));
+    if (fixtureError) log.error('No public sources matched or a public source failed. Check source names, enabled states and source logs.');
+    const exitCode = job.exitCode === 0 && queue.deadLetters.length === 0 && !fixtureError ? 0 : 1;
     if (exitCode === 0) log.info({ pages: job.batch.pages, projects: job.batch.projects, leads }, 'Done: local run completed successfully');
     else log.error({ payloadsWithErrors: job.withErrors.length, deadLettered: queue.deadLetters.length }, 'Done with errors: exiting with code 1');
     return { job, delivered: queue.delivered, deadLettered: queue.deadLetters.length, leads, leadStatuses, leadSources, evaluations, evaluationDetails, exitCode };

@@ -41,7 +41,10 @@ export const collectArcgis: Collector = async (source: PublicSource, ctx: Collec
   return { items, failures };
 };
 
-/** Socrata: `$where <date_field> >= '<start>T00:00:00'`, or an `in(...)` of day texts when the date is stored as text. */
+/**
+ * Socrata: `$where <date_field> >= '<start>T00:00:00'`, or an `in(...)` of day texts when the date is stored as text,
+ * AND the source's own `where` setting when it has one.
+ */
 export const collectSocrata: Collector = async (source, ctx) => {
   const cfg = configOf(source);
   const items: CollectResult['items'] = [];
@@ -55,6 +58,8 @@ export const collectSocrata: Collector = async (source, ctx) => {
   } else {
     where = `${cfg.date_field} >= '${isoDay(ctx.window.start)}T00:00:00'`;
   }
+  // config.where narrows the rows at the source (e.g. only commercial building permits), as SoQL.
+  if (typeof cfg.where === 'string' && cfg.where.trim()) where = `(${where}) AND (${cfg.where.trim()})`;
   const limit = 5000;
   let offset = 0;
   try {

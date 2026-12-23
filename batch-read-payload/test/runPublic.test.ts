@@ -6,6 +6,9 @@ import { PERMITS_URL, config, permit, ready, setupPublic } from './helpers/publi
 import { fakeTransport } from './helpers/transport.js';
 import { log } from './helpers/transport.js';
 
+/** The Notes text of a mapped project (details is typed loosely by the generated schema). */
+const notesOf = (p: object) => (((p as { details?: unknown }).details ?? []) as { Type?: string; Details?: string }[]).find((d) => d.Type === 'Notes')?.Details;
+
 beforeAll(async () => void (await ready));
 
 const feed = (...features: unknown[]) => (url: URL) => (url.pathname === '/robots.txt' ? { status: 404 } : JSON.stringify({ features }));
@@ -49,6 +52,30 @@ describe('public source run', () => {
     expect(await t.ds.getRepository(SourceStateEntity).findOneByOrFail({ sourceId: 1 })).toMatchObject({ consecutiveFailures: 0, lastError: null });
     expect(s.tokensIn).toBeGreaterThan(0);
     expect((await t.ds.getRepository(SourceRunEntity).find())[0]!.llmTokensIn).toBe(s.tokensIn);
+  });
+
+  it('lookups (PUBLIC_LOOKUPS=on): the parcel register gives the owner the permit leaves out, before Claude, and the payload carries it', async () => {
+    const PARCELS = 'https://gis.county.example/arcgis/rest/services/Parcels/FeatureServer/0/query';
+    const t = await setupPublic();
+    const s = await t.sources.findOneByOrFail({ id: 1 });
+    await t.sources.update({ id: 1 }, { config: { ...s.config, parcel_lookup: { name: 'Test County parcels', url: PARCELS, match: 'parcel_id', id_field: 'APN', owner_field: 'Owner', land_use_field: 'LU' } } } as never);
+    const transport = fakeTransport((u) => {
+      if (u.pathname === '/robots.txt') return { status: 404 };
+      if (u.hostname === 'gis.county.example') return JSON.stringify({ features: [{ attributes: { APN: '0800', Owner: 'WAREHOUSE VENTURES, GP', LU: 'LIGHT MANUFACTURING' } }] });
+      return JSON.stringify({ features: [permit(1)] });
+    });
+    const off = await run(t, transport);
+    expect(off.sources[0]!.lookups).toBeNull(); // fixture runs do not look anything up unless asked
+
+    const t2 = await setupPublic();
+    await t2.sources.update({ id: 1 }, { config: { ...s.config, parcel_lookup: { name: 'Test County parcels', url: PARCELS, match: 'parcel_id', id_field: 'APN', owner_field: 'Owner', land_use_field: 'LU' } } } as never);
+    const r = await run(t2, transport, {}, { PUBLIC_LOOKUPS: 'on' });
+    expect(r.sources[0]).toMatchObject({ status: 'ok', kept: 1, lookups: { records: 1, parcel: 1, geocoded: 0, ambiguous: 0, notFound: 0, errors: 0 } });
+    const [row] = await t2.payloadRows();
+    const project = row!.payload.results[0]!;
+    expect(project.projectRoles).toEqual([{ roleName: 'Owner', companyName: 'WAREHOUSE VENTURES, GP' }]);
+    expect(project.location).toEqual({ latitude: 36.1, longitude: -86.8 }); // the permit's own coordinates
+    expect(notesOf(project)).toContain('Looked up: owner, land use "LIGHT MANUFACTURING" from Test County parcels (parcel 0800).');
   });
 
   it('change check: an unchanged record is not sent to Claude again; a changed one is', async () => {
@@ -133,7 +160,7 @@ describe('monitoring', () => {
 
   it('a record that cannot be mapped makes the run failed, is not remembered, and is tried again next run', async () => {
     const t = await setupPublic();
-    const bad = new FakeLlmClient({ respond: (_r, _n, recs) => JSON.stringify(recs.map((r) => ({ ...fakeProjectFor(r), listDate: r.id === 'P2' ? 'soon' : r.date }))) });
+    const bad = new FakeLlmClient({ respond: (_r, _n, recs) => JSON.stringify(recs.map((r) => ({ ...fakeProjectFor(r), ownership: r.id === 'P2' ? 'Somewhat public' : 'Private' }))) });
     const r = await run(t, fakeTransport(feed(permit(1), permit(2))), {}, {}, t.deps(fakeTransport(feed(permit(1), permit(2))), { llm: bad }));
     expect(r.sources[0]).toMatchObject({ status: 'failed', kept: 1 });
     expect(r.sources[0]!.failures[0]).toMatch(/item P2: validation failed after one retry/);
@@ -163,7 +190,7 @@ describe('seed sources', () => {
     expect((await t.ds.getRepository(PublicSourceEntity).find()).filter((s) => s.name !== 'test_permits').map((s) => `${s.name}:${s.stateCode.trim()}`).sort()).toEqual([
       'arkansas_edc_news_page:AR', 'dallas_building_permits:TX', 'fort_worth_development_permits:TX', 'globenewswire_real_estate_rss:US', 'kansas_city_permits:MO',
       'legistar_kansas_city:MO', 'legistar_nashville:TN', 'missouri_ded_press_room:MO', 'nashville_building_permit_applications:TN', 'nashville_building_permits_issued:TN',
-      'prnewswire_real_estate_rss:US', 'sec_edgar_retail_reits:US', 'texas_governor_news_page:TX', 'xna_procurements:AR',
+      'prnewswire_real_estate_rss:US', 'sec_edgar_retail_reits:US', 'texas_governor_news_page:TX', 'texas_tdlr_tabs:TX', 'xna_procurements:AR',
     ]);
   });
 });

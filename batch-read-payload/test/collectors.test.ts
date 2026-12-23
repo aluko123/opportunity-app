@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTORS } from '../src/public/collectors/index.js';
-import { formatDay, parseDay, parseValue, splitFullAddress, stateFromText } from '../src/public/records.js';
+import { formatDay, mapRow, parseDay, parseValue, splitFullAddress, stateFromText } from '../src/public/records.js';
 import { ctx, fakeTransport, source } from './helpers/transport.js';
 
 const decode = (s: string) => decodeURIComponent(s.replace(/\+/g, ' '));
@@ -49,9 +49,25 @@ describe('collectors', () => {
     const r = await COLLECTORS.arcgis!(ARCGIS, ctx(transport));
     expect(r.failures).toEqual([]);
     expect(r.items).toHaveLength(3);
-    expect(r.items[0]).toMatchObject({ id: 'P1', title: 'Warehouse 1', value: 1_000_000, date: '2026-12-16', permitType: 'Building Commercial - New / Warehouse', owner: 'ACME', street: '1 MAIN ST', city: 'NASHVILLE', state: 'TN', zip: '37209', lat: 36.1, lon: -86.8, parcel: '0800', url: 'https://data.example.org' });
+    expect(r.items[0]).toMatchObject({ id: 'P1', title: 'Warehouse 1', value: 1_000_000, date: '2026-12-16', permitType: 'Building Commercial - New / Warehouse', owner: '', contact: 'ACME', street: '1 MAIN ST', city: 'NASHVILLE', state: 'TN', zip: '37209', lat: 36.1, lon: -86.8, parcel: '0800', url: 'https://data.example.org' });
     const where = decodeURIComponent(calls.find((c) => c.includes('where='))!.split('where=')[1]!.split('&')[0]!.replace(/\+/g, ' '));
     expect(where).toBe("Date_Issued >= timestamp '2026-12-09 00:00:00'");
+  });
+
+  it('maps an owner column to owner, and a contact or owner_or_contractor column to contact (never the owner)', async () => {
+    const row = { Owner_Full_Name: 'WHITE SETTLEMENT ISD', Contact: 'jo smith', Who: 'ACME BUILDERS' };
+    expect(mapRow({ fields: { owner: 'Owner_Full_Name', contact: 'Contact' } }, row)).toMatchObject({ owner: 'WHITE SETTLEMENT ISD', contact: 'jo smith' });
+    expect(mapRow({ fields: { owner_or_contractor: 'Who' } }, row)).toMatchObject({ owner: '', contact: 'ACME BUILDERS' });
+  });
+
+  it('maps the optional columns a source names (status, size, units, use, contractor), and leaves out the ones it has no value for', () => {
+    const fields = { status: 'Current_Status', square_feet: 'SqFt', units: 'Units', use: 'Specific_Use', contractor: 'contractor', start_date: 'Start' };
+    const it1 = mapRow({ fields }, { Current_Status: 'Plan Review', SqFt: '19,269', Units: '12', Specific_Use: 'Public School', contractor: 'HILL & WILKINSON', Start: '2027-02-08' });
+    expect(it1).toMatchObject({ status: 'Plan Review', squareFeet: 19269, units: 12, useType: 'Public School', contractor: 'HILL & WILKINSON', startDate: '2027-02-08', contact: '' });
+    const it2 = mapRow({ fields }, { Current_Status: '', SqFt: null, Units: '0', Specific_Use: '', contractor: '' });
+    for (const k of ['squareFeet', 'units', 'useType', 'contractor', 'startDate', 'endDate']) expect(it2).not.toHaveProperty(k);
+    // a source that names none of them keeps the same record shape, so its change-check hashes do not move
+    expect(Object.keys(mapRow({ fields: { id: 'x' } }, { x: '1' })).sort()).toEqual(Object.keys(mapRow({ fields: {} }, {})).sort());
   });
 
   it('arcgis: an ArcGIS error and a failed request become failures, not exceptions', async () => {
@@ -79,6 +95,28 @@ describe('collectors', () => {
     await COLLECTORS.socrata!(kc, ctx(fakeTransport(() => '[]', calls)));
     expect(decode(calls.find((c) => c.includes('where'))!)).toContain("issueddate >= '2026-12-09T00:00:00'");
     expect((await COLLECTORS.socrata!(kc, ctx(fakeTransport(() => JSON.stringify({ message: 'Query coordinator error' }))))).failures[0]).toMatch(/Query coordinator error/);
+  });
+
+  it('socrata: the source filter is added to the date filter, and "City, ST ZIP" and title fallbacks are read', async () => {
+    const kc = source({
+      kind: 'socrata', url: 'https://data.example.org/resource/k.json',
+      config: {
+        date_field: 'application_date', where: "permit_type = 'CPPU - Building (Commercial)' AND work_class != 'Grading Only'",
+        fields: { id: 'permit_number', title: ['project', 'work_class'], date: 'application_date', status: 'permit_status', address: { street: 'main_address_line1', city_state_zip: 'main_address_line2' } },
+        default_state: 'MO',
+      },
+    });
+    const calls: string[] = [];
+    const rows = [
+      { permit_number: 'A1', project: 'Clinic fit-out', work_class: 'Renovation', permit_status: 'Issued', application_date: '2026-12-14T10:44:45.427', main_address_line1: '2401 Gillham Rd FL 3', main_address_line2: 'Kansas City, MO 64108' },
+      { permit_number: 'A2', project: '', work_class: 'New', main_address_line1: '1 Main St', main_address_line2: 'Grandview, mo' },
+    ];
+    const r = await COLLECTORS.socrata!(kc, ctx(fakeTransport(() => JSON.stringify(rows), calls)));
+    expect(decode(calls.find((c) => c.includes('where'))!)).toContain("(application_date >= '2026-12-09T00:00:00') AND (permit_type = 'CPPU - Building (Commercial)' AND work_class != 'Grading Only')");
+    expect(r.items.map((i) => [i.title, i.status, i.street, i.city, i.state, i.zip, i.date])).toEqual([
+      ['Clinic fit-out', 'Issued', '2401 Gillham Rd FL 3', 'Kansas City', 'MO', '64108', '2026-12-14'],
+      ['New', '', '1 Main St', 'Grandview', 'MO', '', null],
+    ]);
   });
 
   it('edgar: only the wanted forms inside the window, one request per company', async () => {

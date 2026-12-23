@@ -88,7 +88,13 @@ export async function publishPayloads(
         const messageId = leadMessageId(id, identity.value);
         await publisher.send({
           messageId,
-          body: { payloadId: id, project, ...(transmissionId && { transmissionId }), ...(row.payload.publicSource && { publicSource: row.payload.publicSource }) },
+          body: {
+            payloadId: id,
+            project,
+            ...(transmissionId && { transmissionId }),
+            ...(row.payload.publicSource && { publicSource: row.payload.publicSource }),
+            ...(row.payload.cityCentres?.[index] && { cityCentre: row.payload.cityCentres[index] }),
+          },
         });
         r.sent++;
         plog.debug({ [identity.label]: identity.value, messageId, existingLead: existing?.id ?? null }, 'Message sent to the queue');
