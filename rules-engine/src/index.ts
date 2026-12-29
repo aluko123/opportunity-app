@@ -1,5 +1,5 @@
 export { createJexl, compileExpression, type CompiledExpression } from './expressions.js';
-export { ENGINE_FACTS, type FactContext, type FactOverrides } from './facts.js';
+export { ENGINE_FACTS, normalizeClientName, type FactContext, type FactOverrides } from './facts.js';
 export { loadRuleSet, getRuleSet, selectEffective, RuleSetError, type RuleSet } from './ruleSet.js';
 export {
   evaluateProject,

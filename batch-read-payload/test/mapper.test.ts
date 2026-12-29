@@ -167,4 +167,29 @@ describe('mapRecords', () => {
     expect(p).toMatchObject({ ccpiProjectId: null, documentCount: 0 });
     expect(schema.validate(p).ok).toBe(true); // an empty project is schema-valid; the pipeline decides what to do with it
   });
+
+  describe('normalizeProject: the source owner becomes an Owner role', () => {
+    it('adds the record owner as an Owner role when Claude gave none, and the project stays schema-valid', () => {
+      const p = normalizeProject({ title: 'x' }, record(1, { owner: 'Example Owner LLC' }), src, schema.nonNullable);
+      expect(p.projectRoles).toEqual([{ roleName: 'Owner', companyName: 'Example Owner LLC' }]);
+      expect(schema.validate(p).ok).toBe(true);
+    });
+
+    it('keeps an Owner role Claude wrote and any other roles', () => {
+      const claude = { projectRoles: [{ roleName: 'Owner', companyName: 'Claude Wrote This' }, { roleName: 'Architect', companyName: 'Example Architects' }] };
+      const p = normalizeProject(claude, record(1, { owner: 'Example Owner LLC' }), src);
+      expect(p.projectRoles).toEqual(claude.projectRoles);
+    });
+
+    it('adds the Owner next to other roles when none of them is an owner', () => {
+      const p = normalizeProject({ projectRoles: [{ roleName: 'Architect', companyName: 'Example Architects' }] }, record(1, { owner: ' Example Owner LLC ' }), src);
+      expect(p.projectRoles).toEqual([{ roleName: 'Architect', companyName: 'Example Architects' }, { roleName: 'Owner', companyName: 'Example Owner LLC' }]);
+    });
+
+    it('adds nothing when the record has no owner, and drops a null projectRoles', () => {
+      expect(normalizeProject({ title: 'x' }, record(1, { owner: '' }), src).projectRoles).toBeUndefined();
+      expect(normalizeProject({ title: 'x' }, record(1, { owner: '   ' }), src).projectRoles).toBeUndefined();
+      expect(normalizeProject({ projectRoles: null }, record(1, { owner: '' }), src, schema.nonNullable).projectRoles).toBeUndefined();
+    });
+  });
 });
