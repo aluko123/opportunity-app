@@ -110,6 +110,14 @@ export function normalizeProject(raw: unknown, record: RawRecord, source: Public
   const link = `Source: ${source.name} (item ${record.id}). Source link: ${record.url}`;
   if (!notes) details.push({ Type: 'Notes', Details: link });
   else if (record.url && !String(notes.Details ?? '').includes(record.url)) notes.Details = `${notes.Details ?? ''} ${link}`.trim();
+  // The owner the source states goes into projectRoles, where the rules read it (owner_name, then the client match), whatever
+  // the skill file says. An Owner role that Claude already wrote is kept. The source field can be a contact or applicant rather
+  // than the owner (a permit's "Contact"), so this is the source's word, not a verified owner.
+  const owner = record.owner.trim();
+  if (owner) {
+    const roles = Array.isArray(p.projectRoles) ? (p.projectRoles as Record<string, unknown>[]) : [];
+    if (!roles.some((r) => /owner/i.test(String(r?.roleName ?? '')))) p.projectRoles = [...roles, { roleName: 'Owner', companyName: owner }];
+  }
   // The key comes from the raw record, which is the same every run; Claude's wording of the title is not.
   const key = leadKey({ street: record.street, city: record.city, state: record.state, title: record.title });
   if (key) p.dedupeKey = key.dedupeKey;

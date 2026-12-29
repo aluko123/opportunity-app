@@ -56,10 +56,13 @@ INSERT INTO rule_setting (setting_key, version, value, value_type, description, 
   ('freshness_days', 1, '30'::jsonb, 'number', 'S1 / S3: facts older than this need a recheck; first recency band, days.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('recency_band_2', 1, '90'::jsonb, 'number', 'S3: second recency band upper bound, days.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('prefilter_excluded_patterns', 1, '["single[- ]family", "\\bsfr\\b", "\\bduplex\\b", "residential - (new|addition|rehab)", "highway", "\\bbridge\\b", "pipeline", "sewer", "water main", "utilit", "\\bmaintenance contract", "^building residential - (addition|rehab)", "\\b(plumbing|electrical|mechanical|roofing|irrigation|fence|sign|foundation repair|tree removal|swimming pool|solar)\\b.*\\bpermit\\b", "^(commercial )?(plumbing|electrical|mechanical|roofing|irrigation|fence|sign)\\b", "^residential\\b", "urban forestry"]'::jsonb, 'list', 'NEW public sources: regular expressions matched (case-insensitive) against a record''s permit type and title before Claude is called. Extends excluded_work_types, which holds the business wording; patterns catch the permit-system wording.', true, 'seed: public source prototype settings (2026-12-19)'),
+  ('prefilter_excluded_patterns', 2, E'["^(?!building commercial|building use|commercial)[\\\\s\\\\S]*single[- ]family", "\\\\bsfr\\\\b", "\\\\bduplex\\\\b", "residential - (new|addition|rehab)", "highway", "\\\\bbridge\\\\b", "pipeline", "sewer", "water main", "utilit", "\\\\bmaintenance contract", "^building residential - (addition|rehab)", "\\\\b(plumbing|electrical|mechanical|roofing|irrigation|fence|sign|foundation repair|tree removal|swimming pool|solar)\\\\b.*\\\\bpermit\\\\b", "^(commercial )?(plumbing|electrical|mechanical|roofing|irrigation|fence|sign)\\\\b", "^residential\\\\b", "urban forestry"]'::jsonb, 'list', 'NEW public sources v2: the single-family pattern skips permit types that start with Commercial or Use & Occupancy, so a description that mentions an old house does not exclude them.', true, 'seed: public source pre-filter tuning (2026-12-28)'),
+  ('prefilter_excluded_patterns', 3, E'["^(?!building commercial|building use|commercial)[\\\\s\\\\S]*single[- ]family", "\\\\bsfr\\\\b", "\\\\bduplex\\\\b", "residential - (new|addition|rehab)", "highway", "\\\\bbridge\\\\b", "pipeline", "sewer", "water main", "utilit", "\\\\bmaintenance contract", "^building residential - (addition|rehab)", "^(?!building commercial|building use|commercial)[\\\\s\\\\S]*\\\\b(plumbing|electrical|mechanical|roofing|irrigation|fence|sign|foundation repair|tree removal|swimming pool|solar)\\\\b.*\\\\bpermit\\\\b", "^(commercial )?(plumbing|electrical|mechanical|roofing|irrigation|fence|sign)\\\\b", "^residential\\\\b", "urban forestry"]'::jsonb, 'list', 'NEW public sources v3: the trade-word pattern (plumbing, electrical, sign, ...) also skips Commercial and Use & Occupancy permit types.', true, 'seed: public source pre-filter tuning (2026-12-28)'),
   ('excluded_project_statuses', 1, '["Canceled", "Completed"]'::jsonb, 'list', 'NEW F3: project statuses that are dropped (was literal text in the rule).', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('design_stages', 1, '["Design"]'::jsonb, 'list', 'NEW S2: project.stage values meaning design is underway. Confirm against ConstructConnect stage values.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('entitlement_stages', 1, '["Entitlement"]'::jsonb, 'list', 'NEW S2: project.stage values meaning entitlement. Confirm against ConstructConnect stage values.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('early_stages', 1, '["Concept", "Land acquired"]'::jsonb, 'list', 'NEW S2: project.stage values for concept or land acquired. Confirm against ConstructConnect stage values.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
+  ('early_stages', 2, '["Concept", "Land acquired", "Planning"]'::jsonb, 'list', 'NEW S2: project.stage values for concept or land acquired. Confirm against ConstructConnect stage values. v2: "Planning" added (public permit applications are early stage).', true, 'seed: public source test (2026-12-28)'),
   ('negotiated_contract_types', 1, '["Negotiated GC/CM", "CM/CM-at-Risk to GC", "CM/CM-at-Risk to Sub"]'::jsonb, 'list', 'NEW S2: project.contractType values treated as negotiated / precon. Proposal; VCC to confirm.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('hard_bid_contract_types', 1, '["Open GC Bidding", "Open Sub Bidding", "Pre-Qual/Invited GC", "Pre-Qual/Invited Sub", "Bidding as Prime"]'::jsonb, 'list', 'NEW S2: project.contractType values treated as hard bid. Proposal; VCC to confirm.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
   ('early_stage_item_types', 1, '["zoning case", "site plan", "plat", "permit", "incentive", "land sale"]'::jsonb, 'list', 'NEW F5: item types kept as early-stage projects when they name a site or owner.', true, 'seed: Rules.xlsx + Lead Business Logic PDF (2026-12-08)'),
@@ -127,7 +130,22 @@ INSERT INTO market_sector_tier (market_sector, default_tier) VALUES
   ('Advanced Technology & Science', 4)
 ON CONFLICT DO NOTHING;
 
--- project_type_mapping: left empty until real ConstructConnect categories[].Name values are reviewed.
+-- project_type_mapping: no ConstructConnect rows until real categories[].Name values are reviewed.
+-- source = 'public': building-use names that Claude writes for public-source leads, mapped to a tier (first proposal from the
+-- Nashville tests; the tiers are a business decision). Not mapped on purpose, pending a decision: Residential, Personal Care
+-- Services, Leasing / Sales Office, Religious Institution.
+INSERT INTO project_type_mapping (source, source_value, market_sector, market_sub_sector) VALUES
+  ('public', 'Multifamily', 'Residential / Multi-Family', 'Multi-Family'),
+  ('public', 'Multi-Family Residential', 'Residential / Multi-Family', 'Multi-Family'),
+  ('public', 'Retail', 'Retail', 'Strip Center & Malls'),
+  ('public', 'Bar or Nightclub', 'Retail', 'Restaurant & Food Service'),
+  ('public', 'Office', 'Commercial / Corporate Office', 'Low/Mid-Rise Office'),
+  ('public', 'General Office', 'Commercial / Corporate Office', 'Low/Mid-Rise Office'),
+  ('public', 'Warehouse', 'Industrial & Logistics', 'Warehouse & Distribution'),
+  ('public', 'Wholesale', 'Industrial & Logistics', 'Warehouse & Distribution'),
+  ('public', 'Distributive Business / Wholesale', 'Industrial & Logistics', 'Warehouse & Distribution'),
+  ('public', 'Hospital', 'Healthcare', 'Acute Care / Hospitals')
+ON CONFLICT DO NOTHING;
 
 -- calculated_field: variables the rules use (derived.<name>), in execution order.
 INSERT INTO calculated_field (id, version, name, value_source, expression, default_value, evaluation_phase, execution_order, description, active, created_by) VALUES

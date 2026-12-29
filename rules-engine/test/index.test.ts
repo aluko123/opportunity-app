@@ -12,7 +12,7 @@ import {
 } from '@opportunity-app/shared';
 import type { DataSource } from 'typeorm';
 import { describe, expect, it } from 'vitest';
-import { RuleEvaluationError, RuleSetError, evaluateProject, loadRuleSet, selectEffective, type EvaluationInput } from '../src/index.js';
+import { RuleEvaluationError, RuleSetError, evaluateProject, loadRuleSet, normalizeClientName, selectEffective, type EvaluationInput } from '../src/index.js';
 
 const log = createLogger('test', 'silent');
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -261,5 +261,73 @@ describe('evaluateProject: audit data', () => {
     await ds.getRepository(RuleSettingEntity).update({ settingKey: 'min_construction_value' }, { value: 30_000_000 });
     const r = await evaluate(ds, BASE);
     expect(r.decision.ruleName).toBe('f3_below_min_construction_value');
+  });
+});
+
+describe('client relationship (match against the client_list setting)', () => {
+  // Made-up names only: real client names never go into a committed file.
+  const owned = (companyName: string): CcpiProject => ({ ...BASE, projectRoles: [{ roleName: 'Owner', companyName }] }) as CcpiProject;
+  async function withList(list: unknown = [
+    { name: 'Example Active Developers, LLC', type: 'active' },
+    { name: 'Example Past Holdings Inc.', type: 'past' },
+    { name: 'Example Partner Group', type: 'known_partner' },
+  ]) {
+    const ds = await setup();
+    await ds.getRepository(RuleSettingEntity).insert({
+      settingKey: 'client_list', version: 1, value: list as object, valueType: 'list', description: 'test', active: true,
+      effectiveFrom: null, effectiveTo: null, createdBy: 'test', createdAt: new Date(),
+    });
+    return ds;
+  }
+
+  it('normalizes names: case, punctuation, accents, "&" and company suffixes', () => {
+    expect(normalizeClientName('Example Active Developers, LLC')).toBe('example active developers');
+    expect(normalizeClientName('  EXAMPLE   active developers L.L.C. ')).toBe('example active developers');
+    expect(normalizeClientName('Smith & Sons, Inc.')).toBe('smith and sons');
+    expect(normalizeClientName('Café Brüne Corp')).toBe('cafe brune');
+    expect(normalizeClientName('LLC')).toBe('llc');
+    expect(normalizeClientName('')).toBe('');
+  });
+
+  it('gives the listed type and points when the owner matches, however the name is written', async () => {
+    const ds = await withList();
+    for (const [owner, type, points] of [
+      ['example active developers llc', 'active', 20],
+      ['EXAMPLE ACTIVE DEVELOPERS', 'active', 20],
+      ['Example Past Holdings, Inc', 'past', 15],
+      ['Example Partner Group LLC', 'known_partner', 8],
+    ] as const) {
+      const r = await evaluate(ds, owned(owner));
+      expect(r.derived.client_relationship, owner).toBe(type);
+      expect(r.factorPoints.client_relationship, owner).toBe(points);
+    }
+  });
+
+  it('records only the type in the audit, not the owner name', async () => {
+    const r = await evaluate(await withList(), owned('Example Active Developers LLC'));
+    expect(r.lookupValues.client_match).toEqual({ clientType: 'active' });
+    expect(JSON.stringify(r.lookupValues)).not.toMatch(/example active/i);
+  });
+
+  it('is "none" (0 points) when the owner is not listed, missing or blank', async () => {
+    const ds = await withList();
+    for (const project of [owned('Somebody Else Construction LLC'), BASE, owned('   ')]) {
+      const r = await evaluate(ds, project);
+      expect(r.derived.client_relationship).toBe('none');
+      expect(r.factorPoints.client_relationship).toBe(0);
+    }
+  });
+
+  it('is "none" when there is no client_list setting, or it is empty or malformed', async () => {
+    expect((await evaluate(await setup(), owned('Example Active Developers LLC'))).derived.client_relationship).toBe('none');
+    for (const bad of [[], 'not a list', [{ name: 'Example Active Developers' }], [{ name: 'Example Active Developers', type: 'vip' }], [null, 3]]) {
+      const r = await evaluate(await withList(bad), owned('Example Active Developers LLC'));
+      expect(r.derived.client_relationship, JSON.stringify(bad)).toBe('none');
+    }
+  });
+
+  it('keeps a value passed by the caller over the list (local mock scenarios depend on this)', async () => {
+    const r = await evaluate(await withList(), owned('Example Active Developers LLC'), { client_relationship: 'past' });
+    expect(r.derived.client_relationship).toBe('past');
   });
 });
