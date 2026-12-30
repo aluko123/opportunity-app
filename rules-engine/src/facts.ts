@@ -45,6 +45,34 @@ export function normalizeClientName(name: string): string {
 
 const CLIENT_TYPES = new Set(['active', 'past', 'known_partner']);
 
+/** Dice coefficient on character pairs of two normalized names: 1 = same, 0 = nothing in common. */
+export function nameSimilarity(a: string, b: string): number {
+  if (a === b) return 1;
+  const pairs = (s: string) => {
+    const m = new Map<string, number>();
+    for (let i = 0; i < s.length - 1; i++) m.set(s.slice(i, i + 2), (m.get(s.slice(i, i + 2)) ?? 0) + 1);
+    return m;
+  };
+  const pa = pairs(a);
+  const pb = pairs(b);
+  let shared = 0;
+  for (const [p, n] of pa) shared += Math.min(n, pb.get(p) ?? 0);
+  const total = Math.max(a.length - 1, 0) + Math.max(b.length - 1, 0);
+  return total === 0 ? 0 : (2 * shared) / total;
+}
+
+/** "active" when the latest win is within `years` of now (a future date counts as recent), else "past". Dates are MM/DD/YYYY or ISO. */
+function clientTypeFromDate(latestWon: unknown, now: Date, years: number): 'active' | 'past' | undefined {
+  if (typeof latestWon !== 'string') return undefined;
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(latestWon.trim());
+  const won = us ? new Date(Date.UTC(+us[3]!, +us[1]! - 1, +us[2]!)) : new Date(latestWon);
+  if (Number.isNaN(won.getTime())) return undefined;
+  const cutoff = new Date(now);
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - years);
+  cutoff.setUTCHours(0, 0, 0, 0); // whole days: a win exactly `years` ago is still active
+  return won >= cutoff ? 'active' : 'past';
+}
+
 function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = (d: number) => (d * Math.PI) / 180;
   const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
@@ -94,8 +122,10 @@ export const ENGINE_FACTS: Record<string, (c: FactContext) => unknown> = {
 
   /**
    * M3 client match: the owner (derived.owner_name, calculated first) against the rule_setting "client_list", a list of
-   * { "name": ..., "type": "active" | "past" | "known_partner" }. Exact match on the normalized name. Returns the listed type,
-   * or nothing, which leaves the field at its default "none". The type is taken as listed; the audit records the type only.
+   * { "name": ..., "address": ..., "latestWonTime": "MM/DD/YYYY" } (an entry may carry "type" instead of a date). The closest
+   * normalized name wins when its similarity reaches client_match_threshold (default 0.85; an exact normalized match is 1). The
+   * type comes from latestWonTime: within client_active_years (default 5) of now is "active", older is "past". Returns the type,
+   * or nothing, which leaves the field at its default "none". The audit records the type and the similarity, not the name.
    */
   client_relationship: (c) => {
     const owner = c.derived.owner_name;
@@ -103,12 +133,20 @@ export const ENGINE_FACTS: Record<string, (c: FactContext) => unknown> = {
     if (typeof owner !== 'string' || !Array.isArray(list)) return undefined;
     const key = normalizeClientName(owner);
     if (!key) return undefined;
-    const hit = (list as { name?: unknown; type?: unknown }[]).find(
-      (e) => typeof e?.name === 'string' && typeof e.type === 'string' && CLIENT_TYPES.has(e.type) && normalizeClientName(e.name) === key,
-    );
-    if (!hit) return undefined;
-    c.lookups.client_match = { clientType: hit.type };
-    return hit.type;
+    const years = Number(c.settings.client_active_years ?? 5);
+    const threshold = Number(c.settings.client_match_threshold ?? 0.85);
+    let best: { type: string; similarity: number } | undefined;
+    for (const e of list as { name?: unknown; type?: unknown; latestWonTime?: unknown }[]) {
+      if (typeof e?.name !== 'string') continue;
+      const type = typeof e.type === 'string' && CLIENT_TYPES.has(e.type) ? e.type : clientTypeFromDate(e.latestWonTime, c.now, years);
+      if (!type) continue;
+      const similarity = nameSimilarity(key, normalizeClientName(e.name));
+      // Strictly closer wins, so a client listed more than once (other address, other date) keeps its first entry; the address is not used.
+      if (similarity >= threshold && (!best || similarity > best.similarity)) best = { type, similarity };
+    }
+    if (!best) return undefined;
+    c.lookups.client_match = { clientType: best.type, similarity: Math.round(best.similarity * 100) / 100 };
+    return best.type;
   },
 
   /** Straight-line miles to the nearest active office that has coordinates. */

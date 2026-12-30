@@ -303,10 +303,84 @@ describe('client relationship (match against the client_list setting)', () => {
     }
   });
 
-  it('records only the type in the audit, not the owner name', async () => {
+  it('records only the type and the similarity in the audit, not the owner name', async () => {
     const r = await evaluate(await withList(), owned('Example Active Developers LLC'));
-    expect(r.lookupValues.client_match).toEqual({ clientType: 'active' });
+    expect(r.lookupValues.client_match).toEqual({ clientType: 'active', similarity: 1 });
     expect(JSON.stringify(r.lookupValues)).not.toMatch(/example active/i);
+  });
+
+  describe('type from latestWonTime, and name similarity', () => {
+    // NOW is 2026-12-14, so "within 5 years" means a win on or after 2021-12-14.
+    const entry = (name: string, latestWonTime: string, address = '1 Example Street, Example City, TN 00000') => ({ name, address, latestWonTime });
+    async function withSettings(list: unknown, extra: Record<string, number> = {}) {
+      const ds = await withList(list);
+      for (const [settingKey, value] of Object.entries(extra)) {
+        await ds.getRepository(RuleSettingEntity).insert({
+          settingKey, version: 2, value: value as unknown as object, valueType: 'number', description: 'test (the seed holds version 1)', active: true,
+          effectiveFrom: null, effectiveTo: null, createdBy: 'test', createdAt: new Date(),
+        });
+      }
+      return ds;
+    }
+    const clientOf = async (ds: DataSource, owner: string) => (await evaluate(ds, owned(owner))).derived.client_relationship;
+
+    it('is "active" within 5 years of the latest win and "past" after that, at the day', async () => {
+      const ds = await withList([
+        entry('Example Edge Builders', '12/14/2021'),
+        entry('Example Late Builders', '12/13/2021'),
+        entry('Example Future Builders', '12/23/2026'),
+        entry('Example Iso Builders', '2024-01-15'),
+        entry('Example Old Builders', '3/5/2015'),
+      ]);
+      expect(await clientOf(ds, 'Example Edge Builders')).toBe('active');
+      expect(await clientOf(ds, 'Example Late Builders')).toBe('past');
+      expect(await clientOf(ds, 'Example Future Builders')).toBe('active');
+      expect(await clientOf(ds, 'Example Iso Builders')).toBe('active');
+      expect(await clientOf(ds, 'Example Old Builders')).toBe('past');
+    });
+
+    it('skips an entry whose date cannot be read, and keeps an explicit type over the date', async () => {
+      const ds = await withList([entry('Example Broken Builders', 'sometime'), { ...entry('Example Typed Builders', '3/5/2015'), type: 'known_partner' }]);
+      expect(await clientOf(ds, 'Example Broken Builders')).toBe('none');
+      expect(await clientOf(ds, 'Example Typed Builders')).toBe('known_partner');
+    });
+
+    it('matches a name that is close but not equal, and not one that differs', async () => {
+      const ds = await withList([entry('Example Active Developers', '1/10/2026')]);
+      for (const owner of ['Example Active Developers LLC', 'Example Active Developer', 'Exampel Active Developers']) {
+        expect(await clientOf(ds, owner), owner).toBe('active');
+      }
+      for (const owner of ['Example Active Holdings', 'Another Developers Group', 'Example']) {
+        expect(await clientOf(ds, owner), owner).toBe('none');
+      }
+    });
+
+    it('uses the first entry of a client listed more than once and ignores the address', async () => {
+      const first = entry('Example Repeat Builders', '1/10/2020', '1 First Street, Example City, TN 00000');
+      const second = entry('Example Repeat Builders LLC', '1/10/2026', '2 Second Street, Other City, OH 11111');
+      expect(await clientOf(await withList([first, second]), 'Example Repeat Builders')).toBe('past');
+      expect(await clientOf(await withList([second, first]), 'Example Repeat Builders')).toBe('active');
+    });
+
+    it('picks the closest of two listed names', async () => {
+      const ds = await withList([entry('Example Harbor Group', '1/10/2020'), entry('Example Harbour Group', '1/10/2026')]);
+      expect(await clientOf(ds, 'Example Harbour Group LLC')).toBe('active');
+      expect(await clientOf(ds, 'Example Harbor Group Inc')).toBe('past');
+    });
+
+    it('reads client_active_years and client_match_threshold from the settings', async () => {
+      const list = [entry('Example Active Developers', '6/1/2024')];
+      expect(await clientOf(await withSettings(list, { client_active_years: 1 }), 'Example Active Developers')).toBe('past');
+      expect(await clientOf(await withSettings(list, { client_match_threshold: 1 }), 'Example Active Developer')).toBe('none');
+      expect(await clientOf(await withSettings(list, { client_match_threshold: 1 }), 'Example Active Developers LLC')).toBe('active');
+    });
+
+    it('records the similarity of a close match in the audit', async () => {
+      const r = await evaluate(await withList([entry('Example Active Developers', '1/10/2026')]), owned('Example Active Developer'));
+      expect(r.lookupValues.client_match).toMatchObject({ clientType: 'active' });
+      expect((r.lookupValues.client_match as { similarity: number }).similarity).toBeGreaterThanOrEqual(0.85);
+      expect((r.lookupValues.client_match as { similarity: number }).similarity).toBeLessThan(1);
+    });
   });
 
   it('is "none" (0 points) when the owner is not listed, missing or blank', async () => {
